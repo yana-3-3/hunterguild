@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>헌터 길드 마스터</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#0d1017;--bg-panel:#13171f;--bg-card:#171c28;--bg-card-hover:#1c2233;--bg-sidebar:#111520;
+--border:#222a3a;--border-hover:#334155;--text:#edf2f7;--text-dim:#8896b0;--text-muted:#556680;
+--accent:#7c6ef6;--accent2:#a78bfa;--accent-glow:rgba(124,110,246,.18);
+--fire:#f97066;--water:#5b9cf6;--earth:#f0a030;--light:#facc15;--dark:#a78bfa;
+--fire-bg:rgba(249,112,102,.07);--water-bg:rgba(91,156,246,.07);--earth-bg:rgba(240,160,48,.07);--light-bg:rgba(250,204,21,.06);--dark-bg:rgba(167,139,250,.07);
+--glass:rgba(255,255,255,.02);--glass-border:rgba(255,255,255,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter','Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;font-size:14px;
+background-image:radial-gradient(ellipse at 15% 80%,rgba(124,110,246,.03) 0%,transparent 60%),radial-gradient(ellipse at 85% 20%,rgba(167,139,250,.03) 0%,transparent 60%)}
+input,select,button{font-family:inherit}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:3px}
+
+/* Layout */
+.app-layout{display:grid;grid-template-columns:180px 1fr 320px;grid-template-rows:56px 1fr;height:100vh}
+.top-bar{grid-column:1/-1;background:linear-gradient(90deg,var(--bg-panel),#161b26);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;z-index:10}
+.sidebar{grid-column:1;background:var(--bg-sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:12px 10px;gap:2px;overflow-y:auto}
+.main-content{grid-column:2;overflow-y:auto;padding:24px 32px;background:var(--bg)}
+.main-content>div{max-width:1200px}
+.right-panel{grid-column:3;background:var(--bg-panel);border-left:1px solid var(--border);overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.right-panel-section{background:linear-gradient(135deg,var(--bg-card),rgba(30,37,56,.4));border:1px solid var(--border);border-radius:12px;padding:14px;transition:all .2s}
+.right-panel-title{font-size:11px;font-weight:700;color:var(--accent2);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.right-panel-title i{font-size:12px}
+.rp-stat-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+.rp-stat-row:last-child{border-bottom:none}
+.rp-timer{display:flex;align-items:center;gap:6px;padding:5px 0;font-size:12px;color:var(--text-dim)}
+.rp-timer i{width:16px;text-align:center;font-size:11px}
+.rp-timer span{color:var(--text);font-weight:600;margin-left:auto;font-family:'Inter',monospace}
+.rp-hunter-mini{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;transition:all .15s;cursor:pointer}
+.rp-hunter-mini:hover{background:rgba(255,255,255,.03)}
+.rp-quest-mini{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.03);font-size:12px}
+.rp-quest-mini:last-child{border-bottom:none}
+
+/* Sidebar */
+.nav-btn{width:100%;height:40px;border-radius:10px;display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--text-dim);cursor:pointer;transition:all .2s;border:none;background:transparent;font-size:13px;position:relative;text-align:left}
+.nav-btn i{width:18px;text-align:center;font-size:14px;flex-shrink:0}
+.nav-btn span{font-weight:600;white-space:nowrap}
+.nav-btn:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.nav-btn.active{color:#fff;background:linear-gradient(135deg,#6366f1,#7c6ef6);box-shadow:0 0 24px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.1)}
+.nav-btn .badge-dot{position:absolute;top:10px;left:26px;width:6px;height:6px;border-radius:50%;background:#ef4444}
+.sidebar-label{font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1.2px;padding:16px 14px 6px;width:100%}
+
+/* Top bar */
+.guild-name{font-weight:800;font-size:17px;letter-spacing:-.5px;color:#fff}
+.guild-level{font-size:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:800;margin-left:10px}
+.res-group{display:flex;gap:8px;align-items:center}
+.res-item{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px;background:var(--glass);border:1px solid var(--glass-border)}
+.res-item i{font-size:12px}
+.res-item span{color:var(--text);font-weight:700}
+.exp-bar{width:150px;height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;margin-left:12px}
+.exp-bar-fill{height:100%;background:linear-gradient(90deg,#6366f1,#a78bfa,#c4b5fd);border-radius:3px;transition:width .5s}
+
+/* Cards */
+.panel{animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.card{background:linear-gradient(135deg,var(--bg-card),rgba(30,37,56,.5));border:1px solid var(--border);border-radius:12px;transition:all .25s;backdrop-filter:blur(4px)}
+.card:hover{border-color:var(--border-hover);box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.card-glow{box-shadow:0 0 30px rgba(124,110,246,.06),inset 0 1px 0 rgba(255,255,255,.03)}
+
+.section-label{font-size:11px;font-weight:700;color:var(--accent2);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.section-label::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
+.page-title{font-size:26px;font-weight:800;letter-spacing:-.5px;margin-bottom:24px;background:linear-gradient(135deg,#fff,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+
+/* Buttons */
+.btn{padding:9px 18px;border-radius:8px;font-weight:600;font-size:13px;border:none;cursor:pointer;transition:all .25s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:linear-gradient(135deg,#6366f1,#7c6ef6);color:#fff;box-shadow:0 2px 8px rgba(99,102,241,.25)}.btn-primary:hover{box-shadow:0 4px 20px rgba(99,102,241,.4);transform:translateY(-1px)}.btn-primary:disabled{background:#252a3a;color:#4a5568;cursor:default;transform:none;box-shadow:none}
+.btn-danger{background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;box-shadow:0 2px 8px rgba(220,38,38,.2)}.btn-danger:hover{box-shadow:0 4px 20px rgba(220,38,38,.35)}.btn-danger:disabled{background:#252a3a;color:#4a5568;cursor:default;box-shadow:none}
+.btn-success{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;box-shadow:0 2px 8px rgba(22,163,74,.2)}.btn-success:hover{box-shadow:0 4px 20px rgba(22,163,74,.35)}.btn-success:disabled{background:#252a3a;color:#4a5568;cursor:default;box-shadow:none}
+.btn-ghost{background:rgba(255,255,255,.04);color:var(--text-dim);border:1px solid var(--border)}.btn-ghost:hover{background:rgba(255,255,255,.08);color:var(--text);border-color:var(--border-hover)}
+.btn-sm{padding:7px 14px;font-size:14px;border-radius:7px}
+.btn-xs{padding:5px 12px;font-size:13px;border-radius:6px}
+
+/* Attribute styles */
+.attr-fire{border-left:3px solid var(--fire)}.attr-water{border-left:3px solid var(--water)}.attr-earth{border-left:3px solid var(--earth)}.attr-light{border-left:3px solid var(--light)}.attr-dark{border-left:3px solid var(--dark)}
+.attr-bg-불{background:linear-gradient(135deg,rgba(249,112,102,.08),rgba(249,112,102,.02))}.attr-bg-물{background:linear-gradient(135deg,rgba(91,156,246,.08),rgba(91,156,246,.02))}.attr-bg-대지{background:linear-gradient(135deg,rgba(240,160,48,.08),rgba(240,160,48,.02))}.attr-bg-빛{background:linear-gradient(135deg,rgba(250,204,21,.07),rgba(250,204,21,.02))}.attr-bg-어둠{background:linear-gradient(135deg,rgba(167,139,250,.08),rgba(167,139,250,.02))}
+.text-attr-불{color:#f87171}.text-attr-물{color:#60a5fa}.text-attr-대지{color:#fbbf24}.text-attr-빛{color:#fde047}.text-attr-어둠{color:#c4b5fd}
+.attr-dot{width:8px;height:8px;border-radius:50%;display:inline-block;animation:dotPulse 2s infinite ease-in-out}
+@keyframes dotPulse{0%,100%{opacity:.8}50%{opacity:1}}
+.attr-dot-불{background:var(--fire);box-shadow:0 0 8px rgba(249,112,102,.5)}.attr-dot-물{background:var(--water);box-shadow:0 0 8px rgba(91,156,246,.5)}.attr-dot-대지{background:var(--earth);box-shadow:0 0 8px rgba(240,160,48,.5)}.attr-dot-빛{background:var(--light);box-shadow:0 0 8px rgba(250,204,21,.5)}.attr-dot-어둠{background:var(--dark);box-shadow:0 0 8px rgba(167,139,250,.5)}
+
+/* Rank */
+.rank-badge{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;border-radius:5px;font-size:13px;font-weight:800;letter-spacing:.5px}
+.rank-F{background:rgba(107,114,128,.15);color:#6b7280}.rank-E{background:rgba(156,163,175,.15);color:#9ca3af}.rank-D{background:rgba(132,204,22,.12);color:#84cc16}.rank-C{background:rgba(34,211,238,.12);color:#22d3ee}.rank-B{background:rgba(59,130,246,.15);color:#5b9cf6}.rank-A{background:linear-gradient(135deg,rgba(192,132,252,.15),rgba(167,139,250,.1));color:#c084fc;box-shadow:0 0 6px rgba(192,132,252,.1)}.rank-S{background:linear-gradient(135deg,rgba(251,146,60,.2),rgba(251,191,36,.12));color:#fb923c;box-shadow:0 0 10px rgba(251,146,60,.2);border:1px solid rgba(251,146,60,.15)}
+.rarity-일반{color:#9ca3af}.rarity-희귀{color:#60a5fa}.rarity-영웅{color:#c084fc}.rarity-전설{color:#fbbf24;text-shadow:0 0 4px rgba(251,191,36,.3)}
+
+/* Hunter cards */
+.hunter-row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:10px;cursor:pointer;transition:all .2s;border:1px solid transparent;position:relative}
+.hunter-row:hover{background:rgba(255,255,255,.03);border-color:var(--border);box-shadow:0 2px 12px rgba(0,0,0,.15)}
+.hunter-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;transition:all .2s;box-shadow:inset 0 -2px 4px rgba(0,0,0,.2)}
+.hunter-row:hover .hunter-icon{transform:scale(1.08)}
+
+/* Progress bars */
+.pbar{height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden}
+.pbar-fill{height:100%;border-radius:3px;transition:width .4s ease;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+
+/* Filter */
+.filter-row{display:flex;gap:6px;margin-bottom:10px}
+.filter-sel{background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--text);border-radius:8px;font-size:14px;padding:8px 10px;flex:1}
+.filter-sel:focus{outline:none;border-color:var(--accent)}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);z-index:100;display:flex;align-items:center;justify-content:center;animation:fadeIn .15s}
+.modal-box{background:linear-gradient(135deg,var(--bg-panel),#171c28);border:1px solid var(--border);border-radius:16px;padding:24px;max-width:900px;width:92%;max-height:85vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.03);animation:modalIn .2s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.96) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-title{font-size:18px;font-weight:800;margin-bottom:16px;display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#fff,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+
+/* Battle screen */
+.battle-container{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.battle-side{padding:16px;border-radius:12px;text-align:center}
+.battle-ally{background:linear-gradient(135deg,rgba(59,130,246,.06),rgba(99,102,241,.04));border:1px solid rgba(59,130,246,.1)}
+.battle-enemy{background:linear-gradient(135deg,rgba(239,68,68,.06),rgba(251,146,60,.04));border:1px solid rgba(239,68,68,.1)}
+.battle-hp-bar{height:8px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden;margin:8px 0}
+.battle-hp-fill{height:100%;border-radius:4px;transition:width .4s ease}
+.battle-hp-ally{background:linear-gradient(90deg,#22c55e,#4ade80)}
+.battle-hp-enemy{background:linear-gradient(90deg,#dc2626,#f87171)}
+.battle-label{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.battle-hp-text{font-size:20px;font-weight:800;font-family:'Inter',sans-serif}
+.battle-log{background:rgba(0,0,0,.3);border-radius:10px;padding:12px;font-size:13px;line-height:1.6;overflow-y:auto;border:1px solid var(--border)}
+.battle-log p{margin-bottom:2px;opacity:0;animation:logFade .3s ease forwards}
+@keyframes logFade{to{opacity:1}}
+.battle-status{text-align:center;padding:16px}
+.battle-victory{font-size:28px;font-weight:900;background:linear-gradient(135deg,#22c55e,#4ade80);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.battle-defeat{font-size:28px;font-weight:900;background:linear-gradient(135deg,#dc2626,#f87171);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.battle-ongoing{font-size:14px;font-weight:700;color:#fbbf24;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+/* Hunter detail mini cards */
+.battle-hunter-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
+.battle-hunter-mini{padding:4px;border-radius:6px;background:rgba(255,255,255,.03);text-align:center;border:1px solid transparent;transition:all .2s}
+.battle-hunter-mini.alive{border-color:rgba(34,197,94,.2)}.battle-hunter-mini.dead{opacity:.3;border-color:rgba(239,68,68,.2)}
+
+/* Synergy badge */
+.synergy-tag{display:inline-flex;align-items:center;gap:3px;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:700;background:linear-gradient(135deg,rgba(251,191,36,.1),rgba(251,146,60,.08));color:#fbbf24;border:1px solid rgba(251,191,36,.2);box-shadow:0 0 8px rgba(251,191,36,.08)}
+
+/* Notification */
+.notif{position:fixed;top:60px;right:20px;z-index:200;max-width:340px;animation:slideIn .25s ease}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+.notif-card{background:linear-gradient(135deg,var(--bg-panel),#1a1f2e);border:1px solid var(--border);border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:10px;font-size:13px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.notif-success{border-left:3px solid #22c55e}.notif-error{border-left:3px solid #ef4444}
+
+/* Tabs */
+.sub-tabs{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--border);padding-bottom:8px}
+.sub-tab{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;color:var(--text-dim);cursor:pointer;transition:all .2s;border:none;background:none}
+.sub-tab:hover{color:var(--text);background:rgba(255,255,255,.03)}
+.sub-tab.active{color:#fff;background:linear-gradient(135deg,rgba(99,102,241,.2),rgba(124,110,246,.1));box-shadow:0 0 12px rgba(99,102,241,.1)}
+
+/* Collection grid */
+.coll-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.coll-cell{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:6px;font-size:11px;font-weight:700;border:1px solid var(--border);transition:all .2s}
+.coll-cell.found{border-color:rgba(124,110,246,.3);background:linear-gradient(135deg,rgba(124,110,246,.1),rgba(167,139,250,.05));box-shadow:0 0 6px rgba(124,110,246,.1)}
+.coll-cell.missing{opacity:.2}
+
+/* Exchange grid */
+.exchange-item{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:10px;background:linear-gradient(135deg,var(--bg-card),rgba(30,37,56,.4));border:1px solid var(--border);transition:all .25s}
+.exchange-item:hover{border-color:var(--border-hover);box-shadow:0 2px 12px rgba(0,0,0,.15);transform:translateY(-1px)}
+
+/* Training slot */
+.train-slot{border:2px dashed rgba(255,255,255,.08);border-radius:12px;padding:16px;display:flex;align-items:center;justify-content:center;min-height:76px;transition:all .25s;background:rgba(255,255,255,.01)}
+.train-slot.filled{border-style:solid;border-color:rgba(34,197,94,.25);background:linear-gradient(135deg,rgba(34,197,94,.04),rgba(34,197,94,.01))}
+.train-slot.locked{opacity:.25}
+
+/* Expedition card */
+.exped-card{padding:16px;border-radius:12px;border:1px solid var(--border);background:linear-gradient(135deg,var(--bg-card),rgba(30,37,56,.4));transition:all .25s}
+.exped-card:hover{border-color:var(--border-hover);box-shadow:0 2px 12px rgba(0,0,0,.15)}
+
+/* Achievement */
+.ach-card{padding:14px 16px;border-radius:12px;border:1px solid var(--border);background:linear-gradient(135deg,var(--bg-card),rgba(30,37,56,.4));transition:all .25s;display:flex;align-items:center;gap:14px}
+.ach-card:hover{border-color:var(--border-hover)}
+.ach-card.done{border-color:rgba(251,191,36,.25);background:linear-gradient(135deg,rgba(251,191,36,.05),rgba(251,191,36,.01));box-shadow:0 0 16px rgba(251,191,36,.05)}
+.ach-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;background:rgba(255,255,255,.03)}
+
+[v-cloak]{display:none}
+</style>
+</head>
+<body>
+<div id="app" v-cloak>
+    <div class="app-layout">
+        <!-- TOP BAR -->
+        <header class="top-bar">
+            <div style="display:flex;align-items:center">
+                <span class="guild-name">{{ guild.name || 'Guild' }}</span>
+                <span class="guild-level">Lv.{{ guild.level }}</span>
+                <div class="exp-bar"><div class="exp-bar-fill" :style="{width:(guild.exp/guild.maxExp*100)+'%'}"></div></div>
+                <span style="font-size:14px;color:var(--text-muted);margin-left:6px">{{ guild.exp }}/{{ guild.maxExp }}</span>
+            </div>
+            <div class="res-group">
+                <div class="res-item"><i class="fas fa-coins" style="color:#fbbf24"></i><span>{{ resources.gold.toLocaleString() }}</span></div>
+                <div class="res-item"><i class="fas fa-gem" style="color:#60a5fa"></i><span>{{ resources.crystals.toLocaleString() }}</span></div>
+                <div class="res-item"><i class="fas fa-star" style="color:#c084fc"></i><span>{{ resources.fame.toLocaleString() }}</span></div>
+                <div class="res-item"><span class="attr-dot" :class="`attr-dot-${dailyBonusAttribute}`"></span><span :class="`text-attr-${dailyBonusAttribute}`" style="font-size:13px">{{ dailyBonusAttribute }}</span></div>
+            </div>
+        </header>
+
+        <!-- SIDEBAR -->
+        <nav class="sidebar">
+            <div class="sidebar-label">관리</div>
+            <button v-for="t in tabsManage" :key="t.id" @click="activeTab=t.id" class="nav-btn" :class="{active:activeTab===t.id}"><i :class="t.icon"></i><span>{{ t.name }}</span></button>
+            <div class="sidebar-label">전투</div>
+            <button v-for="t in tabsCombat" :key="t.id" @click="activeTab=t.id" class="nav-btn" :class="{active:activeTab===t.id}"><i :class="t.icon"></i><span>{{ t.name }}</span></button>
+            <div class="sidebar-label">경제</div>
+            <button v-for="t in tabsEconomy" :key="t.id" @click="activeTab=t.id" class="nav-btn" :class="{active:activeTab===t.id}"><i :class="t.icon"></i><span>{{ t.name }}</span></button>
+            <div class="sidebar-label">기록</div>
+            <button v-for="t in tabsRecord" :key="t.id" @click="activeTab=t.id" class="nav-btn" :class="{active:activeTab===t.id}"><i :class="t.icon"></i><span>{{ t.name }}</span></button>
+        </nav>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+
+            <!-- 길드 -->
+            <div v-if="activeTab==='guild'" class="panel">
+                <div class="page-title">길드 본부</div>
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px">
+                    <div class="card" style="padding:16px;text-align:center"><div style="font-size:14px;color:var(--text-muted);margin-bottom:4px">LEVEL</div><div style="font-size:24px;font-weight:900;color:#fff">{{ guild.level }}</div></div>
+                    <div class="card" style="padding:16px;text-align:center"><div style="font-size:14px;color:var(--text-muted);margin-bottom:4px">STAT POINTS</div><div style="font-size:24px;font-weight:900;color:#fbbf24">{{ guild.statPoints }}</div></div>
+                    <div class="card" style="padding:16px;text-align:center"><div style="font-size:14px;color:var(--text-muted);margin-bottom:4px">HUNTERS</div><div style="font-size:24px;font-weight:900;color:var(--accent)">{{ hunters.length }}<span style="font-size:14px;color:var(--text-muted)">/{{ guild.maxHunters }}</span></div></div>
+                </div>
+
+                <div class="section-label">길드 특성</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-bottom:24px">
+                    <div class="card" style="padding:12px" v-for="up in guildUpgradeList" :key="up.key">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                            <span style="font-size:13px;font-weight:700" :style="{color:up.color}">{{ up.label }}</span>
+                            <span style="font-size:14px;color:var(--text-muted)">{{ up.value }}</span>
+                        </div>
+                        <button @click="upgradeGuildStat(up.key)" class="btn btn-primary btn-sm" style="width:100%" :disabled="guild.statPoints<guildUpgrades[up.key].cost">{{ guildUpgrades[up.key].cost }}P 업그레이드</button>
+                    </div>
+                </div>
+
+                <!-- 훈련소 -->
+                <div class="section-label">훈련소</div>
+                <p style="font-size:13px;color:var(--text-dim);margin-bottom:12px">헌터를 배치하면 실시간으로 경험치를 획득합니다.</p>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin-bottom:24px">
+                    <div v-for="(slot,idx) in trainingSlots" :key="idx" class="train-slot" :class="{filled:slot.hunterId&&idx<maxTrainingSlots,locked:idx>=maxTrainingSlots}">
+                        <div v-if="idx>=maxTrainingSlots" style="color:var(--text-muted);font-size:13px"><i class="fas fa-lock" style="margin-right:4px"></i>잠김</div>
+                        <div v-else-if="slot.hunterId" style="width:100%;display:flex;align-items:center;justify-content:space-between">
+                            <div>
+                                <div style="font-weight:700;color:#fff;font-size:14px">{{ getHunterName(slot.hunterId) }}</div>
+                                <div style="font-size:14px;color:#4ade80">+{{ getTrainingExpRate(slot.hunterId) }} EXP/분</div>
+                                <div style="font-size:14px;color:var(--text-muted)">누적 {{ Math.floor(slot.accumulatedExp||0) }}</div>
+                            </div>
+                            <button @click="removeFromTraining(idx)" class="btn btn-ghost btn-xs">회수</button>
+                        </div>
+                        <button v-else @click="openTrainingModal(idx)" class="btn btn-primary btn-sm"><i class="fas fa-plus" style="margin-right:4px"></i>배치</button>
+                    </div>
+                </div>
+
+                <button @click="openConfirmModal('게임을 초기화하시겠습니까?',resetGame)" class="btn btn-ghost btn-sm" style="opacity:.5"><i class="fas fa-trash" style="margin-right:4px"></i>게임 초기화</button>
+
+                <!-- 프레스티지 -->
+                <div style="margin-top:32px">
+                    <div class="section-label">프레스티지 (환생)</div>
+                    <div class="card card-glow" style="padding:20px;max-width:500px">
+                        <div v-if="prestige.level>0" style="margin-bottom:12px">
+                            <div style="font-size:14px;font-weight:800;color:#fbbf24">🔄 {{ prestige.level }}회차</div>
+                            <div style="font-size:12px;color:var(--text-dim);margin-top:4px">영구 보너스: ATK +{{ prestige.bonuses.atkPct }}% · HP +{{ prestige.bonuses.hpPct }}% · 골드 +{{ prestige.bonuses.goldPct }}% · EXP +{{ prestige.bonuses.expPct }}%</div>
+                        </div>
+                        <div v-else style="margin-bottom:12px">
+                            <div style="font-size:13px;color:var(--text-dim)">환생 시 모든 것이 리셋되지만 <span style="color:#fbbf24">영구 버프</span>를 획득합니다.</div>
+                        </div>
+                        <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px">다음 환생 보상: ATK/HP +3%, 골드/EXP +5%, 초기 자원 보너스</div>
+                        <div style="font-size:11px;margin-bottom:12px" :style="{color:guild.level>=20?'#4ade80':'#ef4444'}">
+                            <i class="fas" :class="guild.level>=20?'fa-check-circle':'fa-lock'" style="margin-right:4px"></i>
+                            조건: 길드 Lv.20 이상 (현재 Lv.{{ guild.level }})
+                        </div>
+                        <button @click="openConfirmModal('환생하시겠습니까? 모든 진행도가 리셋되고 영구 버프를 획득합니다.',doPrestige)" class="btn btn-primary" :disabled="guild.level<20">
+                            <i class="fas fa-sync-alt" style="margin-right:4px"></i>환생하기
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 스카우트 -->
+            <div v-if="activeTab==='scout'" class="panel">
+                <div class="page-title">헌터 스카우트</div>
+                <div style="display:grid;gap:8px;max-width:900px">
+                    <div v-for="o in scoutOptions" :key="o.type" @click="scoutHunter(o.type)" class="card" style="padding:14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between">
+                        <div><div style="font-weight:700;color:#fff">{{ o.name }}</div><div style="font-size:13px;color:var(--text-dim);margin-top:2px">{{ o.desc }}</div></div>
+                        <div :class="o.costColor" style="font-weight:700">{{ o.costText }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 헌터 -->
+            <div v-if="activeTab==='hunters'" class="panel">
+                <div class="page-title">헌터 목록 <span style="font-size:13px;color:var(--text-dim);font-weight:400">({{ hunters.length }}/{{ guild.maxHunters }})</span></div>
+                <div class="filter-row">
+                    <select v-model="hunterListFilter.attribute" class="filter-sel"><option value="all">속성</option><option v-for="a in ATTRIBUTES" :value="a">{{ a }}</option></select>
+                    <select v-model="hunterListFilter.job" class="filter-sel"><option value="all">직업</option><option v-for="j in JOBS_LIST" :value="j">{{ j }}</option></select>
+                    <select v-model="hunterListFilter.rank" class="filter-sel"><option value="all">등급</option><option v-for="r in RANK_NAMES_ORDERED.slice().reverse()" :value="r">{{ r }}</option></select>
+                    <select v-model="hunterListSort" class="filter-sel"><option value="rank_desc">등급↓</option><option value="level_desc">레벨↓</option><option value="power_desc">전투력↓</option></select>
+                </div>
+                <div style="display:grid;gap:2px">
+                    <div v-for="h in sortedHunters" :key="h.id" @click="openHunterDetailModal(h)" class="hunter-row">
+                        <div class="hunter-icon" :class="`attr-bg-${h.attribute}`">
+                            <i class="fas" :class="h.job==='탱커'?'fa-shield-alt':h.job==='딜러'?'fa-bolt':'fa-heart'" :style="{color:h.job==='탱커'?'#60a5fa':h.job==='딜러'?'#f87171':'#4ade80'}"></i>
+                        </div>
+                        <div style="flex:1;min-width:0">
+                            <div style="display:flex;align-items:center;gap:6px"><span style="font-weight:700;color:#fff">{{ h.name }}</span><span class="rank-badge" :class="`rank-${h.rank}`">{{ h.rank }}</span><span class="attr-dot" :class="`attr-dot-${h.attribute}`"></span></div>
+                            <div style="font-size:12px;color:var(--text-dim);margin-top:1px">{{ h.job }} · Lv.{{ h.level }}<span v-if="h.trait" style="color:#c084fc;margin-left:6px">{{ h.trait.name }}</span></div>
+                        </div>
+                        <div style="text-align:right">
+                            <div style="font-size:14px;font-weight:700;color:#fbbf24">{{ calculateHunterPower(h).toLocaleString() }}</div>
+                            <div v-if="h.injuredUntil&&h.injuredUntil>Date.now()" style="font-size:12px;font-weight:600;color:#ef4444"><i class="fas fa-band-aid" style="margin-right:2px"></i>부상</div>
+                            <div v-else style="font-size:12px;font-weight:600" :class="h.status.color">{{ h.status.text }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 임무 -->
+            <div v-if="activeTab==='mission'" class="panel">
+                <div class="page-title">임무</div>
+                <div class="sub-tabs">
+                    <button @click="missionTab='daily'" class="sub-tab" :class="{active:missionTab==='daily'}">일일</button>
+                    <button @click="missionTab='weekly'" class="sub-tab" :class="{active:missionTab==='weekly'}">주간</button>
+                </div>
+                <div style="display:grid;gap:8px;max-width:900px">
+                    <div v-for="m in (missionTab==='daily'?dailyMissions:weeklyMissions)" :key="m.id" class="card" style="padding:14px">
+                        <div style="display:flex;justify-content:space-between;align-items:center">
+                            <div style="flex:1">
+                                <div style="font-weight:600;color:#fff;font-size:14px">{{ m.description }}</div>
+                                <div class="pbar" style="margin:6px 0 4px"><div class="pbar-fill" :style="{width:Math.min(100,m.progress/m.targetValue*100)+'%',background:m.progress>=m.targetValue?'#22c55e':'var(--accent)'}"></div></div>
+                                <div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:var(--text-muted)">{{ m.progress }}/{{ m.targetValue }}</span><span style="color:#fbbf24">{{ m.reward.gold?m.reward.gold.toLocaleString()+' G':m.reward.crystals+' 💎' }}</span></div>
+                            </div>
+                            <button @click="claimMissionReward(m)" class="btn btn-sm" :class="m.progress>=m.targetValue&&!m.claimed?'btn-success':'btn-ghost'" :disabled="m.progress<m.targetValue||m.claimed" style="margin-left:12px">{{ m.claimed?'✓':'수령' }}</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 던전 -->
+            <div v-if="activeTab==='dungeon'" class="panel">
+                <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:20px">
+                    <span class="page-title" style="margin-bottom:0">던전</span>
+                    <span style="font-size:13px;color:var(--text-muted)"><i class="fas fa-clock" style="margin-right:3px"></i>{{ formatTime(dungeonTimer) }}</span>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px">
+                    <div v-for="d in dungeons" :key="d.id" class="card" :class="[`attr-bg-${d.attribute}`]" :style="{opacity:d.cleared?.35:1,padding:'14px'}">
+                        <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:8px"><span style="font-weight:700;color:#fff;font-size:14px">{{ d.name }}</span><span class="rank-badge" :class="`rank-${d.rank}`">{{ d.rank }}</span></div>
+                        <div style="font-size:14px;color:var(--text-dim)">⚔ {{ d.power.toLocaleString() }}</div>
+                        <div style="font-size:14px;color:#fbbf24;margin-top:2px">💰 {{ getDungeonReward(d).toLocaleString() }}G</div>
+                        <button @click="openMissionModal('dungeon',d)" class="btn btn-sm" :class="d.cleared?'btn-ghost':'btn-success'" style="width:100%;margin-top:8px" :disabled="d.cleared">{{ d.cleared?'완료':'도전' }}</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 레이드 -->
+            <div v-if="activeTab==='raid'" class="panel">
+                <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:20px">
+                    <span class="page-title" style="margin-bottom:0">레이드</span>
+                    <span style="font-size:13px;color:var(--text-muted)"><i class="fas fa-clock" style="margin-right:3px"></i>{{ formatTime(raidTimer) }}</span>
+                </div>
+                <div style="display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap">
+                    <button v-for="r in ['S','A','B','C','D','E','F']" :key="r" @click="raidRankTab=r" class="btn btn-xs" :class="raidRankTab===r?'btn-danger':'btn-ghost'">{{ r }}급</button>
+                </div>
+                <div v-if="raidBosses[raidRankTab]" class="card card-glow" :class="`attr-bg-${raidBosses[raidRankTab].attribute}`" style="padding:28px;text-align:center;max-width:520px">
+                    <div style="font-size:36px;margin-bottom:8px"><i class="fas fa-dragon" :class="`text-attr-${raidBosses[raidRankTab].attribute}`"></i></div>
+                    <div style="font-size:20px;font-weight:900;color:#fff">{{ raidBosses[raidRankTab].name }}</div>
+                    <span class="rank-badge" :class="`rank-${raidBosses[raidRankTab].rank}`" style="margin-top:6px">{{ raidBosses[raidRankTab].rank }}급</span>
+                    <div style="font-size:14px;color:var(--text-dim);margin-top:10px">⚔ {{ raidBosses[raidRankTab].power.toLocaleString() }}</div>
+                    <div style="font-size:13px;color:#fbbf24;margin-top:4px">💰{{ Math.floor(raidBosses[raidRankTab].reward.gold).toLocaleString() }} · 💎{{ Math.floor(raidBosses[raidRankTab].reward.crystals) }} · ⭐{{ Math.floor(raidBosses[raidRankTab].reward.fame) }}</div>
+                    <button @click="openMissionModal('raid',raidBosses[raidRankTab])" class="btn btn-danger" style="width:100%;margin-top:14px" :disabled="raidBosses[raidRankTab].defeated">{{ raidBosses[raidRankTab].defeated?'토벌 완료':'토벌 (8인)' }}</button>
+                </div>
+            </div>
+
+            <!-- 원정 -->
+            <div v-if="activeTab==='expedition'" class="panel">
+                <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:20px">
+                    <span class="page-title" style="margin-bottom:0">원정</span>
+                    <span style="font-size:13px;color:var(--text-muted)"><i class="fas fa-clock" style="margin-right:3px"></i>{{ formatTime(expeditionTimer) }}</span>
+                </div>
+                <div v-if="activeExpeditions.length>0" style="margin-bottom:20px">
+                    <div class="section-label">진행중</div>
+                    <div style="display:grid;gap:8px">
+                        <div v-for="e in activeExpeditions" :key="e.id" class="exped-card" style="display:flex;align-items:center;justify-content:space-between">
+                            <div><div style="font-weight:700;color:#fff;font-size:14px">{{ e.name }} <span class="rank-badge" :class="`rank-${e.rank}`">{{ e.rank }}</span></div><div style="font-size:14px;color:var(--text-dim);margin-top:2px">{{ e.partyNames.join(', ') }}</div><div style="font-size:14px;color:#c084fc;margin-top:2px"><i class="fas fa-hourglass-half" style="margin-right:3px"></i>{{ formatTime(e.timeLeft) }}</div></div>
+                            <button v-if="e.timeLeft<=0" @click="completeExpedition(e.id)" class="btn btn-success btn-sm">보상 수령</button>
+                            <button v-else @click="completeExpedition(e.id,true)" class="btn btn-primary btn-sm">20💎 즉시</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="section-label">이용 가능</div>
+                <div style="display:grid;gap:8px">
+                    <div v-for="e in expeditions" :key="e.id" class="exped-card" style="display:flex;align-items:center;justify-content:space-between">
+                        <div><div style="font-weight:700;color:#fff;font-size:14px">{{ e.name }} <span class="rank-badge" :class="`rank-${e.rank}`">{{ e.rank }}</span></div><div style="font-size:14px;color:var(--text-dim);margin-top:2px">{{ e.partySize }}인 · {{ formatExpeditionTime(e.duration) }}</div><div style="font-size:14px;color:#fbbf24;margin-top:2px">💰{{ e.reward.gold.toLocaleString() }} · 💎{{ e.reward.crystals }} · {{ e.reward.exp.toLocaleString() }}EXP</div></div>
+                        <button @click="openExpeditionModal(e)" class="btn btn-primary btn-sm">출발</button>
+                    </div>
+                    <div v-if="expeditions.length===0" style="text-align:center;padding:20px;color:var(--text-muted);font-size:14px">원정이 없습니다.</div>
+                </div>
+            </div>
+
+            <!-- 교환 -->
+            <div v-if="activeTab==='exchange'" class="panel">
+                <div class="page-title">교환소</div>
+                <div class="section-label">자원</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-bottom:20px">
+                    <div class="exchange-item"><div><div style="font-weight:700;color:#fff;font-size:14px">골드→크리스탈</div><div style="font-size:14px;color:var(--text-dim)">30,000G → 10💎</div></div><button @click="exchangeGoldForCrystals" class="btn btn-primary btn-xs" :disabled="resources.gold<30000">교환</button></div>
+                    <div class="exchange-item"><div><div style="font-weight:700;color:#fff;font-size:14px">골드→크리스탈(대량)</div><div style="font-size:14px;color:var(--text-dim)">300,000G → 100💎</div></div><button @click="exchangeGoldForCrystals2" class="btn btn-primary btn-xs" :disabled="resources.gold<300000">교환</button></div>
+                    <div class="exchange-item"><div><div style="font-weight:700;color:#fff;font-size:14px">던전 갱신권</div><div style="font-size:14px;color:var(--text-dim)">10,000G</div></div><button @click="exchangeForDungeonTicket" class="btn btn-success btn-xs" :disabled="resources.gold<10000">교환</button></div>
+                </div>
+                <div class="section-label">포션</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-bottom:20px">
+                    <div v-for="p in potionOptions" :key="p.name" class="exchange-item"><div><div style="font-weight:700;color:#fff;font-size:14px">{{ p.name }}</div><div style="font-size:14px;color:var(--text-dim)">{{ p.cost.toLocaleString() }}G</div></div><button @click="exchangeForPotion(p.type,p.value,p.cost)" class="btn btn-danger btn-xs" :disabled="resources.gold<p.cost">교환</button></div>
+                </div>
+                <div class="section-label">장비 상자</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px">
+                    <div v-for="b in equipBoxOptions" :key="b.name" class="exchange-item"><div><div style="font-weight:700;font-size:14px" :class="`rarity-${b.rarity}`">{{ b.name }}</div><div style="font-size:14px;color:var(--text-dim)">{{ b.desc }}</div><div style="font-size:14px"><span v-if="b.cost.gold" style="color:#fbbf24">{{ b.cost.gold.toLocaleString() }}G</span><span v-if="b.cost.crystals" style="color:#60a5fa">{{ b.cost.crystals.toLocaleString() }}💎</span></div></div><button @click="exchangeForEquipment(b)" class="btn btn-primary btn-xs" :disabled="(b.cost.gold&&resources.gold<b.cost.gold)||(b.cost.crystals&&resources.crystals<b.cost.crystals)">교환</button></div>
+                </div>
+            </div>
+
+            <!-- 의뢰 -->
+            <div v-if="activeTab==='quest'" class="panel">
+                <div class="page-title">길드 의뢰</div>
+                <div v-if="activeQuests.length>0" style="margin-bottom:20px">
+                    <div class="section-label">진행중</div>
+                    <div style="display:grid;gap:6px">
+                        <div v-for="q in activeQuests" :key="q.id" class="card" style="padding:10px;display:flex;align-items:center;justify-content:space-between">
+                            <div><span style="font-weight:700;color:#fff;font-size:14px">{{ q.name }}</span> <span class="rank-badge" :class="`rank-${q.rank}`">{{ q.rank }}</span> <span style="font-size:14px;color:var(--text-dim);margin-left:4px">{{ getHunterName(q.assignedHunterId) }}</span> <span style="font-size:14px;color:#fbbf24;margin-left:4px">{{ formatTime(q.timeLeft) }}</span></div>
+                            <button @click="completeQuest(q.id,true)" class="btn btn-primary btn-xs">10💎</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="section-label">대기</div>
+                <div style="display:grid;gap:6px">
+                    <div v-for="q in quests" :key="q.id" class="card" style="padding:10px;display:flex;align-items:center;justify-content:space-between">
+                        <div><span style="font-weight:700;color:#fff;font-size:14px">{{ q.name }}</span> <span class="rank-badge" :class="`rank-${q.rank}`">{{ q.rank }}</span> <span style="font-weight:600;margin-left:4px;font-size:14px" :class="getQuestTypeColor(q.type)">{{ q.type }}</span> <span style="font-size:14px;color:#fbbf24;margin-left:4px">{{ Math.floor(q.reward.gold).toLocaleString() }}G</span></div>
+                        <div style="display:flex;align-items:center;gap:6px"><span style="font-size:14px;color:var(--text-muted)">{{ formatTime(q.timer) }}</span><button @click="openQuestModal(q)" class="btn btn-primary btn-xs">파견</button></div>
+                    </div>
+                    <div v-if="quests.length===0" style="text-align:center;padding:20px;color:var(--text-muted);font-size:14px">의뢰가 없습니다.</div>
+                </div>
+            </div>
+
+            <!-- 인벤토리 -->
+            <div v-if="activeTab==='inventory'" class="panel">
+                <div class="page-title">인벤토리</div>
+                <div class="sub-tabs">
+                    <button @click="inventoryTab='consumable'" class="sub-tab" :class="{active:inventoryTab==='consumable'}">소비</button>
+                    <button @click="inventoryTab='equipment'" class="sub-tab" :class="{active:inventoryTab==='equipment'}">장비</button>
+                </div>
+                <div v-if="inventoryTab==='consumable'">
+                    <div v-if="consumableItems.length===0" style="text-align:center;padding:30px;color:var(--text-muted)"><i class="fas fa-box-open" style="font-size:20px;margin-bottom:6px;display:block"></i>비어있음</div>
+                    <div v-else style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px">
+                        <div v-for="i in consumableItems" :key="i.id" class="card" style="padding:10px;text-align:center"><div style="font-weight:700;color:#fff;font-size:13px">{{ i.name }}</div><div style="font-size:14px;color:var(--text-muted)">x{{ i.quantity }}</div><button @click="useItem(i)" class="btn btn-primary btn-xs" style="width:100%;margin-top:6px">사용</button></div>
+                    </div>
+                </div>
+                <div v-if="inventoryTab==='equipment'">
+                    <div v-if="equipmentItems.length===0" style="text-align:center;padding:30px;color:var(--text-muted)"><i class="fas fa-shield-alt" style="font-size:20px;margin-bottom:6px;display:block"></i>비어있음</div>
+                    <div v-else style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">
+                        <div v-for="i in equipmentItems" :key="i.id" class="card" style="padding:10px;text-align:center"><div style="font-weight:700;font-size:13px" :class="`rarity-${i.rarity}`">{{ i.name }}</div><div style="display:flex;justify-content:center;gap:3px;margin-top:3px"><span class="rank-badge" :class="`rank-${i.rank}`">{{ i.rank }}</span></div><div style="font-size:14px;color:#60a5fa;margin-top:3px"><span v-if="i.stats.hp">+HP{{ i.stats.hp.toLocaleString() }}</span><span v-if="i.stats.atk">+ATK{{ i.stats.atk.toLocaleString() }}</span></div><div style="display:flex;gap:3px;margin-top:6px"><button @click="openEquipModal(i)" class="btn btn-success btn-xs" style="flex:1">장착</button><button @click="openConfirmModal('분해?',()=>dismantleItem(i.id))" class="btn btn-danger btn-xs" style="flex:1">분해</button></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 도감/업적 -->
+            <div v-if="activeTab==='collection'" class="panel">
+                <div class="page-title">도감 · 업적</div>
+                <div class="sub-tabs">
+                    <button @click="collectionTab='collection'" class="sub-tab" :class="{active:collectionTab==='collection'}">도감 ({{ collectionCount }}/{{ TOTAL_COLLECTION }})</button>
+                    <button @click="collectionTab='achievement'" class="sub-tab" :class="{active:collectionTab==='achievement'}">업적 ({{ completedAchievementCount }}/{{ achievements.length }})</button>
+                </div>
+                <div v-if="collectionTab==='collection'">
+                    <div class="card" style="padding:12px;margin-bottom:16px">
+                        <div style="font-size:14px;color:var(--text-muted)">수집 보너스: 10칸 당 전체 스탯 +1%</div>
+                        <div style="font-size:14px;font-weight:800;color:#fbbf24;margin-top:4px">현재 +{{ collectionBonus }}%</div>
+                        <div class="pbar" style="margin-top:6px"><div class="pbar-fill" style="background:#fbbf24" :style="{width:(collectionCount/TOTAL_COLLECTION*100)+'%'}"></div></div>
+                    </div>
+                    <div v-for="attr in ATTRIBUTES" :key="attr" style="margin-bottom:12px">
+                        <div style="font-size:14px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:4px"><span class="attr-dot" :class="`attr-dot-${attr}`"></span><span :class="`text-attr-${attr}`">{{ attr }}</span></div>
+                        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px">
+                            <template v-for="rank in RANK_NAMES_ORDERED" :key="rank">
+                                <div v-for="job in JOBS_LIST" :key="job" class="coll-cell" :class="collection[`${attr}_${job}_${rank}`]?'found':'missing'">
+                                    <span :class="`rank-${rank}`" style="font-size:13px">{{ rank }}</span>
+                                    <span style="font-size:10px;color:var(--text-dim)">{{ job.charAt(0) }}</span>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+                <div v-if="collectionTab==='achievement'" style="display:grid;gap:8px">
+                    <div v-for="a in achievements" :key="a.id" class="ach-card" :class="{done:a.claimed}">
+                        <div class="ach-icon" :style="{background:a.claimed?'rgba(251,191,36,.1)':'rgba(255,255,255,.03)'}">
+                            <i class="fas" :class="a.claimed?'fa-trophy':'fa-medal'" :style="{color:a.claimed?'#fbbf24':'var(--text-muted)'}"></i>
+                        </div>
+                        <div style="flex:1">
+                            <div style="font-weight:700;font-size:14px" :style="{color:a.claimed?'#fbbf24':'#fff'}">{{ a.name }}</div>
+                            <div style="font-size:14px;color:var(--text-dim);margin-top:2px">{{ a.desc }}</div>
+                            <div class="pbar" style="margin-top:4px;width:120px"><div class="pbar-fill" :style="{width:Math.min(100,(a.progress||0)/a.target*100)+'%',background:a.completed?'#22c55e':'var(--accent)'}"></div></div>
+                            <div style="font-size:13px;color:var(--text-muted);margin-top:2px">{{ a.progress||0 }}/{{ a.target }}</div>
+                        </div>
+                        <div style="text-align:right">
+                            <div style="font-size:13px;color:#60a5fa;font-weight:700">{{ a.reward }}💎</div>
+                            <button v-if="a.completed&&!a.claimed" @click="claimAchievement(a)" class="btn btn-success btn-xs" style="margin-top:4px">수령</button>
+                            <span v-else-if="a.claimed" style="font-size:14px;color:#fbbf24">✓</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 랭킹 -->
+            <div v-if="activeTab==='ranking'" class="panel">
+                <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:20px">
+                    <span class="page-title" style="margin-bottom:0">랭킹</span>
+                    <span style="font-size:13px;color:var(--text-muted)">{{ formatTime(rankingData.resetTimer) }}</span>
+                </div>
+                <div style="text-align:center;margin-bottom:16px;font-size:18px;font-weight:900" :class="`text-attr-${rankingData.leagueColor}`">{{ rankingData.league }} 리그</div>
+                <table style="width:100%;max-width:900px;border-collapse:collapse">
+                    <thead><tr style="font-size:14px;color:var(--text-muted);text-transform:uppercase;border-bottom:1px solid var(--border)"><th style="padding:8px;text-align:left">#</th><th style="padding:8px;text-align:left">길드</th><th style="padding:8px;text-align:right">명성</th></tr></thead>
+                    <tbody>
+                        <tr v-for="(g,i) in sortedLeagueGuilds" :key="g.name" style="border-bottom:1px solid rgba(255,255,255,.03)" :style="{background:g.isPlayer?'rgba(99,102,241,.08)':'transparent'}">
+                            <td style="padding:8px;font-size:14px"><span v-if="i<3" style="font-weight:700">{{ ['🥇','🥈','🥉'][i] }}</span><span v-else style="color:var(--text-muted)">{{ i+1 }}</span></td>
+                            <td style="padding:8px;font-size:14px" :style="{color:g.isPlayer?'#818cf8':'var(--text)',fontWeight:g.isPlayer?'700':'400'}">{{ g.name }}<span v-if="g.isPlayer" style="font-size:14px;color:var(--accent);margin-left:4px">(나)</span></td>
+                            <td style="padding:8px;text-align:right;font-size:14px;font-family:'Inter'">{{ Math.floor(g.score).toLocaleString() }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- RIGHT DASHBOARD PANEL -->
+        <aside class="right-panel">
+            <!-- 타이머 -->
+            <div class="right-panel-section">
+                <div class="right-panel-title"><i class="fas fa-clock"></i>타이머</div>
+                <div class="rp-timer"><i class="fas fa-dungeon" style="color:var(--water)"></i>던전 갱신<span>{{ formatTime(dungeonTimer) }}</span></div>
+                <div class="rp-timer"><i class="fas fa-skull-crossbones" style="color:var(--fire)"></i>레이드 갱신<span>{{ formatTime(raidTimer) }}</span></div>
+                <div class="rp-timer"><i class="fas fa-compass" style="color:var(--dark)"></i>원정 갱신<span>{{ formatTime(expeditionTimer) }}</span></div>
+                <div class="rp-timer"><i class="fas fa-trophy" style="color:var(--light)"></i>랭킹 초기화<span>{{ formatTime(rankingData.resetTimer) }}</span></div>
+            </div>
+
+            <!-- 진행 현황 -->
+            <div class="right-panel-section">
+                <div class="right-panel-title"><i class="fas fa-tasks"></i>진행 현황</div>
+                <div class="rp-stat-row"><span style="color:var(--text-dim);font-size:12px">활성 의뢰</span><span style="font-weight:700;font-size:13px;color:var(--accent2)">{{ activeQuests.length }}건</span></div>
+                <div class="rp-stat-row"><span style="color:var(--text-dim);font-size:12px">활성 원정</span><span style="font-weight:700;font-size:13px;color:var(--dark)">{{ activeExpeditions.length }}건</span></div>
+                <div class="rp-stat-row"><span style="color:var(--text-dim);font-size:12px">훈련중</span><span style="font-weight:700;font-size:13px;color:#4ade80">{{ trainingSlots.filter(s=>s.hunterId).length }}명</span></div>
+                <div class="rp-stat-row"><span style="color:var(--text-dim);font-size:12px">부상 헌터</span><span style="font-weight:700;font-size:13px" :style="{color:hunters.filter(h=>h.injuredUntil&&h.injuredUntil>Date.now()).length>0?'#f97066':'var(--text-dim)'}">{{ hunters.filter(h=>h.injuredUntil&&h.injuredUntil>Date.now()).length }}명</span></div>
+                <div class="rp-stat-row"><span style="color:var(--text-dim);font-size:12px">도감 보너스</span><span style="font-weight:700;font-size:13px;color:#fbbf24">+{{ collectionBonus }}%</span></div>
+                <div v-if="prestige.level>0" class="rp-stat-row"><span style="color:var(--text-dim);font-size:12px">환생</span><span style="font-weight:700;font-size:13px;color:#fbbf24">{{ prestige.level }}회차</span></div>
+            </div>
+
+            <!-- 진행중인 의뢰 미니 -->
+            <div v-if="activeQuests.length>0" class="right-panel-section">
+                <div class="right-panel-title"><i class="fas fa-scroll"></i>의뢰 진행</div>
+                <div v-for="q in activeQuests.slice(0,4)" :key="q.id" class="rp-quest-mini">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span style="font-weight:600;color:var(--text)">{{ q.name }}</span>
+                        <span style="font-size:11px;color:var(--light);font-weight:600;font-family:'Inter',monospace">{{ formatTime(q.timeLeft) }}</span>
+                    </div>
+                    <div style="font-size:11px;color:var(--text-dim);margin-top:2px">{{ getHunterName(q.assignedHunterId) }}</div>
+                </div>
+            </div>
+
+            <!-- 진행중인 원정 미니 -->
+            <div v-if="activeExpeditions.length>0" class="right-panel-section">
+                <div class="right-panel-title"><i class="fas fa-compass"></i>원정 진행</div>
+                <div v-for="e in activeExpeditions.slice(0,3)" :key="e.id" class="rp-quest-mini">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span style="font-weight:600;color:var(--text);font-size:12px">{{ e.name }}</span>
+                        <span style="font-size:11px;font-weight:600;font-family:'Inter',monospace" :style="{color:e.timeLeft<=0?'#4ade80':'var(--dark)'}">{{ e.timeLeft<=0?'완료!':formatTime(e.timeLeft) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 상위 헌터 -->
+            <div class="right-panel-section">
+                <div class="right-panel-title"><i class="fas fa-star"></i>상위 헌터</div>
+                <div v-for="h in sortedHunters.slice(0,5)" :key="h.id" @click="openHunterDetailModal(h)" class="rp-hunter-mini">
+                    <span class="attr-dot" :class="`attr-dot-${h.attribute}`" style="flex-shrink:0"></span>
+                    <div style="flex:1;min-width:0">
+                        <div style="font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ h.name }}</div>
+                        <div style="font-size:10px;color:var(--text-dim)">{{ h.job }} · Lv.{{ h.level }}</div>
+                    </div>
+                    <div style="text-align:right;flex-shrink:0">
+                        <span class="rank-badge" :class="`rank-${h.rank}`" style="font-size:10px;min-width:20px;height:18px">{{ h.rank }}</span>
+                    </div>
+                </div>
+                <div v-if="hunters.length===0" style="font-size:12px;color:var(--text-muted);text-align:center;padding:8px">헌터 없음</div>
+            </div>
+
+            <!-- 일일 임무 미니 -->
+            <div class="right-panel-section">
+                <div class="right-panel-title"><i class="fas fa-check-circle"></i>일일 임무</div>
+                <div v-for="m in dailyMissions" :key="m.id" style="margin-bottom:8px">
+                    <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
+                        <span style="color:var(--text-dim)">{{ m.description }}</span>
+                        <span :style="{color:m.claimed?'#4ade80':m.progress>=m.targetValue?'var(--light)':'var(--text-muted)'}">{{ m.claimed?'✓':m.progress+'/'+m.targetValue }}</span>
+                    </div>
+                    <div class="pbar" style="height:3px"><div class="pbar-fill" :style="{width:Math.min(100,m.progress/m.targetValue*100)+'%',background:m.progress>=m.targetValue?'#4ade80':'var(--accent)'}"></div></div>
+                </div>
+                <div v-if="dailyMissions.length===0" style="font-size:12px;color:var(--text-muted);text-align:center;padding:4px">없음</div>
+            </div>
+        </aside>
+
+    </div>
+    <div v-if="showDungeonEvent" class="modal-overlay"><div class="modal-box" @click.stop style="max-width:480px;text-align:center">
+        <div style="font-size:28px;margin-bottom:12px">⚡</div>
+        <div style="font-size:18px;font-weight:800;color:#fff;margin-bottom:8px">{{ dungeonEventData.event?.text }}</div>
+        <div style="display:grid;gap:10px;margin-top:20px">
+            <div v-for="(c,i) in dungeonEventData.event?.choices||[]" :key="i" @click="chooseDungeonEvent(i)" class="card" style="padding:16px;cursor:pointer;text-align:left;transition:all .2s" onmouseover="this.style.borderColor='#6366f1'" onmouseout="this.style.borderColor=''">
+                <div style="font-weight:700;color:#fff;font-size:14px">{{ c.label }}</div>
+                <div style="font-size:12px;color:var(--text-dim);margin-top:4px">{{ c.desc }}</div>
+            </div>
+        </div>
+    </div></div>
+
+    <!-- MODAL: Guild Name -->
+    <div v-if="showGuildNameModal" class="modal-overlay"><div class="modal-box" style="max-width:520px;text-align:center" @click.stop>
+        <div style="font-size:32px;margin-bottom:12px"><i class="fas fa-shield-alt" style="color:var(--accent)"></i></div>
+        <div style="font-size:20px;font-weight:900;color:#fff;margin-bottom:4px">헌터 길드 마스터</div>
+        <div style="font-size:14px;color:var(--text-dim);margin-bottom:20px">길드 이름을 입력하세요</div>
+        <input type="text" v-model="guildNameInput" @keyup.enter="setGuildName" style="width:100%;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:12px;color:#fff;text-align:center;font-size:14px;outline:none" placeholder="길드 이름">
+        <button @click="setGuildName" class="btn btn-primary" style="width:100%;margin-top:12px;padding:12px" :disabled="!guildNameInput.trim()">생성</button>
+    </div></div>
+
+    <!-- MODAL: Dispatch (dungeon/raid) -->
+    <div v-if="showMissionModal" class="modal-overlay" @click="closeMissionModal"><div class="modal-box" @click.stop>
+        <div class="modal-title" v-if="currentMission.target">{{ currentMission.target.name }}</div>
+        <div v-if="currentMission.target" style="display:flex;align-items:center;gap:12px;padding:10px;background:var(--bg-card);border-radius:8px;margin-bottom:12px">
+            <div><div style="font-size:13px;color:var(--text-muted)">파티 전투력</div><div style="font-size:18px;font-weight:800" :style="{color:currentPartyPower>=currentMission.target.power?'#4ade80':'#f87171'}">{{ currentPartyPower.toLocaleString() }}</div></div>
+            <div style="color:var(--text-muted)">/</div>
+            <div><div style="font-size:13px;color:var(--text-muted)">권장</div><div style="font-size:18px;font-weight:800;color:var(--text-dim)">{{ currentMission.target.power.toLocaleString() }}</div></div>
+            <div v-if="partySynergies.length>0" style="margin-left:auto;display:flex;flex-wrap:wrap;gap:3px"><span v-for="s in partySynergies" :key="s.name" class="synergy-tag">{{ s.name }} +{{ s.bonus }}%</span></div>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:var(--text-dim);margin-bottom:6px">파티 ({{ selectedParty.length }}/{{ currentMission.type==='raid'?8:4 }})</div>
+        <div v-if="currentMission.type==='raid'" style="margin-bottom:8px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="ap" v-model="autoUsePotions" style="accent-color:var(--accent)"><label for="ap" style="font-size:14px;color:var(--text-dim)">포션 자동 사용</label></div>
+        <div class="filter-row"><select v-model="dispatchFilter.attribute" class="filter-sel"><option value="all">속성</option><option v-for="a in ATTRIBUTES" :value="a">{{ a }}</option></select><select v-model="dispatchFilter.job" class="filter-sel"><option value="all">직업</option><option v-for="j in JOBS_LIST" :value="j">{{ j }}</option></select><select v-model="dispatchFilter.rank" class="filter-sel"><option value="all">등급</option><option v-for="r in RANK_NAMES_ORDERED.slice().reverse()" :value="r">{{ r }}</option></select></div>
+        <div style="max-height:200px;overflow-y:auto;background:rgba(0,0,0,.2);border-radius:8px;padding:4px;margin-bottom:12px">
+            <div v-for="h in filteredAndSortedDispatchHunters" :key="h.id" @click="toggleHunterSelection(h)" style="padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:13px;transition:all .1s;margin-bottom:1px" :style="{background:isSelected(h)?'rgba(99,102,241,.15)':'transparent',border:isSelected(h)?'1px solid rgba(99,102,241,.3)':'1px solid transparent'}">
+                <span><span class="rank-badge" :class="`rank-${h.rank}`">{{ h.rank }}</span> {{ h.name }} <span style="color:var(--text-muted)">Lv.{{ h.level }}</span></span>
+                <span style="color:var(--text-dim)">{{ h.job }} ⚔{{ calculateHunterPower(h).toLocaleString() }}</span>
+            </div>
+        </div>
+        <div v-if="missionButtonStatus.disabled" style="font-size:14px;color:#f87171;margin-bottom:8px">{{ missionButtonStatus.reason }}</div>
+        <div style="display:flex;justify-content:flex-end;gap:8px"><button @click="closeMissionModal" class="btn btn-ghost btn-sm">취소</button><button @click="startMission" class="btn btn-primary btn-sm" :disabled="missionButtonStatus.disabled">파견</button></div>
+    </div></div>
+
+    <!-- MODAL: Battle -->
+    <div v-if="showRaidBattleModal" class="modal-overlay"><div class="modal-box" @click.stop style="max-width:700px;max-height:90vh;display:flex;flex-direction:column">
+        <div class="modal-title" v-if="raidBattle.boss&&raidBattle.boss.name" style="justify-content:center;font-size:18px">⚔ {{ raidBattle.boss.name }}</div>
+        
+        <!-- Battle UI -->
+        <div v-if="raidBattle.party" class="battle-container">
+            <div class="battle-side battle-ally">
+                <div class="battle-label" style="color:#60a5fa">아군 파티</div>
+                <div class="battle-hp-bar"><div class="battle-hp-fill battle-hp-ally" :style="{width:raidBattle.party.hpPercentage+'%'}"></div></div>
+                <div class="battle-hp-text" style="color:#4ade80">{{ Math.floor(raidBattle.party.currentHp).toLocaleString() }}</div>
+                <div style="font-size:14px;color:var(--text-muted)">/ {{ raidBattle.party.maxHp.toLocaleString() }}</div>
+                <div class="battle-hunter-grid">
+                    <div v-for="h in raidBattle.party.hunters" :key="h.id" class="battle-hunter-mini" :class="h.currentHp>0?'alive':'dead'">
+                        <div style="font-size:11px;font-weight:700" :style="{color:h.currentHp>0?'#fff':'#6b7280'}">{{ h.name.substring(0,3) }}</div>
+                        <div class="pbar" style="height:2px;margin-top:2px"><div class="pbar-fill" :style="{width:Math.max(0,h.currentHp/h.battleStats.hp*100)+'%',background:h.currentHp/h.battleStats.hp>.5?'#22c55e':h.currentHp/h.battleStats.hp>.2?'#fbbf24':'#ef4444'}"></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="battle-side battle-enemy" v-if="raidBattle.boss">
+                <div class="battle-label" style="color:#f87171">레이드 보스</div>
+                <div class="battle-hp-bar"><div class="battle-hp-fill battle-hp-enemy" :style="{width:raidBattle.boss.hpPercentage+'%'}"></div></div>
+                <div class="battle-hp-text" style="color:#f87171">{{ Math.floor(raidBattle.boss.currentHp).toLocaleString() }}</div>
+                <div style="font-size:14px;color:var(--text-muted)">/ {{ raidBattle.boss.maxHp.toLocaleString() }}</div>
+                <div style="margin-top:8px;font-size:24px"><i class="fas fa-dragon" :class="`text-attr-${raidBattle.boss.attribute}`"></i></div>
+            </div>
+        </div>
+
+        <div class="battle-log" ref="battleLogContainer" style="flex:1;min-height:150px">
+            <p v-for="(l,i) in raidBattle.log" :key="i" :style="l.color+';animation-delay:'+(i*0.02)+'s'">{{ l.message }}</p>
+        </div>
+
+        <div class="battle-status">
+            <div v-if="raidBattle.status==='ongoing'" class="battle-ongoing">⚔ 전투 진행 중...</div>
+            <div v-if="raidBattle.status==='victory'" class="battle-victory">🎉 승리!</div>
+            <div v-if="raidBattle.status==='defeat'" class="battle-defeat">💀 패배...</div>
+            <button v-if="raidBattle.status!=='ongoing'" @click="closeRaidBattleModal" class="btn btn-primary" style="margin-top:8px">닫기</button>
+        </div>
+    </div></div>
+
+    <!-- MODAL: Picker (Quest/Training) -->
+    <div v-if="showQuestModal" class="modal-overlay" @click="showQuestModal=false"><div class="modal-box" @click.stop style="max-width:440px">
+        <div class="modal-title">{{ pickerTitle }}</div>
+        <div v-if="pickerSubtitle" style="font-size:13px;color:var(--text-dim);margin-bottom:12px">{{ pickerSubtitle }}</div>
+        <div style="max-height:240px;overflow-y:auto;background:rgba(0,0,0,.2);border-radius:8px;padding:4px;margin-bottom:12px">
+            <div v-if="pickerHunters.length===0" style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px">선택 가능한 헌터가 없습니다.</div>
+            <div v-for="h in pickerHunters" :key="h.id" @click="selectPickerHunter(h)" style="padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:13px;transition:all .1s;margin-bottom:1px" :style="{background:pickerSelectedId===h.id?'rgba(99,102,241,.15)':'transparent',border:pickerSelectedId===h.id?'1px solid rgba(99,102,241,.3)':'1px solid transparent'}">
+                <span><span class="rank-badge" :class="`rank-${h.rank}`">{{ h.rank }}</span> {{ h.name }} <span style="color:var(--text-muted)">Lv.{{ h.level }}</span></span>
+                <span style="color:var(--text-dim)">{{ h.job }}</span>
+            </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px"><button @click="showQuestModal=false" class="btn btn-ghost btn-sm">취소</button><button @click="confirmPicker" class="btn btn-primary btn-sm" :disabled="!pickerSelectedId">확인</button></div>
+    </div></div>
+
+    <!-- MODAL: Expedition Party -->
+    <div v-if="showExpeditionModal" class="modal-overlay" @click="showExpeditionModal=false"><div class="modal-box" @click.stop style="max-width:440px">
+        <div class="modal-title" v-if="currentExpedition">{{ currentExpedition.name }}</div>
+        <div v-if="currentExpedition" style="font-size:13px;color:var(--text-dim);margin-bottom:12px">{{ expeditionParty.length }}/{{ currentExpedition.partySize }}명 선택</div>
+        <div style="max-height:200px;overflow-y:auto;background:rgba(0,0,0,.2);border-radius:8px;padding:4px;margin-bottom:12px">
+            <div v-for="h in availableHunters" :key="h.id" @click="toggleExpeditionHunter(h)" style="padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:13px;transition:all .1s;margin-bottom:1px" :style="{background:expeditionParty.some(x=>x.id===h.id)?'rgba(168,85,247,.15)':'transparent',border:expeditionParty.some(x=>x.id===h.id)?'1px solid rgba(168,85,247,.3)':'1px solid transparent'}">
+                <span><span class="rank-badge" :class="`rank-${h.rank}`">{{ h.rank }}</span> {{ h.name }} Lv.{{ h.level }}</span>
+                <span style="color:var(--text-dim)">{{ h.job }}</span>
+            </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px"><button @click="showExpeditionModal=false" class="btn btn-ghost btn-sm">취소</button><button @click="startExpedition" class="btn btn-primary btn-sm" :disabled="!currentExpedition||expeditionParty.length!==currentExpedition.partySize">출발</button></div>
+    </div></div>
+
+    <!-- MODAL: Equip -->
+    <div v-if="showEquipModal" class="modal-overlay" @click="showEquipModal=false"><div class="modal-box" @click.stop style="max-width:440px">
+        <div class="modal-title">장비 장착</div>
+        <div style="max-height:240px;overflow-y:auto;background:rgba(0,0,0,.2);border-radius:8px;padding:4px;margin-bottom:12px">
+            <div v-for="h in hunters" :key="h.id" @click="equipItem(itemToEquip,h)" style="padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:13px;transition:all .1s;margin-bottom:1px;border:1px solid transparent" onmouseover="this.style.background='rgba(255,255,255,.03)'" onmouseout="this.style.background='transparent'">
+                <span><span class="rank-badge" :class="`rank-${h.rank}`">{{ h.rank }}</span> {{ h.name }} Lv.{{ h.level }}</span><span style="color:var(--text-dim)">{{ h.job }}</span>
+            </div>
+        </div>
+        <button @click="showEquipModal=false" class="btn btn-ghost btn-sm">취소</button>
+    </div></div>
+
+    <!-- MODAL: Hunter Detail -->
+    <div v-if="showHunterDetailModal" class="modal-overlay" @click="showHunterDetailModal=false"><div v-if="hunterForDetail" class="modal-box" @click.stop style="max-width:420px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+            <div class="hunter-icon" style="width:48px;height:48px;font-size:18px" :class="`attr-bg-${hunterForDetail.attribute}`"><i class="fas" :class="hunterForDetail.job==='탱커'?'fa-shield-alt':hunterForDetail.job==='딜러'?'fa-bolt':'fa-heart'" :style="{color:hunterForDetail.job==='탱커'?'#60a5fa':hunterForDetail.job==='딜러'?'#f87171':'#4ade80'}"></i></div>
+            <div><div style="font-size:16px;font-weight:800;color:#fff">{{ hunterForDetail.name }}</div><div style="display:flex;align-items:center;gap:4px;margin-top:2px"><span class="rank-badge" :class="`rank-${hunterForDetail.rank}`">{{ hunterForDetail.rank }}</span><span style="font-size:14px;color:var(--text-dim)">Lv.{{ hunterForDetail.level }}</span><span class="attr-dot" :class="`attr-dot-${hunterForDetail.attribute}`"></span><span style="font-size:14px" :class="`text-attr-${hunterForDetail.attribute}`">{{ hunterForDetail.attribute }}</span></div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px">
+            <div class="card" style="padding:8px;text-align:center"><div style="font-size:13px;color:var(--text-muted)">직업</div><div style="font-weight:700;color:#fff;font-size:13px">{{ hunterForDetail.job }}</div></div>
+            <div class="card" style="padding:8px;text-align:center"><div style="font-size:13px;color:var(--text-muted)">전투력</div><div style="font-weight:700;color:#fbbf24;font-size:13px">{{ calculateHunterPower(hunterForDetail).toLocaleString() }}</div></div>
+            <div class="card" style="padding:8px;text-align:center"><div style="font-size:13px;color:var(--text-muted)">HP</div><div style="font-weight:700;color:#4ade80;font-size:13px">{{ getHunterTotalStats(hunterForDetail).hp.toLocaleString() }}</div></div>
+            <div class="card" style="padding:8px;text-align:center"><div style="font-size:13px;color:var(--text-muted)">ATK</div><div style="font-weight:700;color:#f87171;font-size:13px">{{ getHunterTotalStats(hunterForDetail).atk.toLocaleString() }}</div></div>
+        </div>
+        <div class="pbar" style="margin-bottom:4px"><div class="pbar-fill" style="background:var(--accent)" :style="{width:(hunterForDetail.exp/hunterForDetail.maxExp*100)+'%'}"></div></div>
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px">EXP {{ hunterForDetail.exp }}/{{ hunterForDetail.maxExp }}</div>
+        <!-- 성격 -->
+        <div v-if="hunterForDetail.trait" class="card" style="padding:10px;margin-bottom:12px;border-left:3px solid #c084fc">
+            <div style="font-size:13px;font-weight:700;color:#c084fc"><i class="fas fa-fingerprint" style="margin-right:4px"></i>{{ hunterForDetail.trait.name }}</div>
+            <div style="font-size:12px;color:var(--text-dim);margin-top:2px">{{ hunterForDetail.trait.desc }}</div>
+        </div>
+        <!-- 부상 -->
+        <div v-if="hunterForDetail.injuredUntil && hunterForDetail.injuredUntil>Date.now()" class="card" style="padding:10px;margin-bottom:12px;border-left:3px solid #ef4444;background:rgba(239,68,68,.05)">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+                <div><div style="font-size:13px;font-weight:700;color:#ef4444"><i class="fas fa-band-aid" style="margin-right:4px"></i>부상중</div><div style="font-size:12px;color:var(--text-dim);margin-top:2px">자연 회복까지 {{ formatTime(Math.floor((hunterForDetail.injuredUntil - Date.now())/1000)) }}</div></div>
+                <button @click="healInjury(hunterForDetail.id)" class="btn btn-success btn-xs">2,000G 치료</button>
+            </div>
+        </div>
+        <div style="font-size:14px;font-weight:700;color:var(--text-muted);margin-bottom:6px">장비</div>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin-bottom:12px">
+            <div v-for="sl in ['목걸이','반지','팔찌','망토']" :key="sl" class="card" style="padding:6px"><div style="font-size:13px;color:var(--text-muted)">{{ sl }}</div><div v-if="hunterForDetail.equipment[EQUIPMENT_SLOTS[sl]]" style="font-size:14px;font-weight:600" :class="`rarity-${hunterForDetail.equipment[EQUIPMENT_SLOTS[sl]].rarity}`">{{ hunterForDetail.equipment[EQUIPMENT_SLOTS[sl]].name }}</div><div v-else style="font-size:14px;color:#2a2d3a">비어있음</div></div>
+        </div>
+        <div style="font-size:14px;font-weight:700;color:var(--text-muted);margin-bottom:6px">스킬</div>
+        <div style="display:grid;gap:4px;margin-bottom:16px">
+            <div v-for="s in hunterForDetail.skills" :key="s.name" class="card" style="padding:6px"><div style="font-size:14px;font-weight:700;color:#60a5fa">{{ s.name }}</div><div style="font-size:13px;color:var(--text-dim)">{{ s.description }}</div></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px"><button @click="openConfirmModal('추방하시겠습니까?',()=>dismissHunter(hunterForDetail.id))" class="btn btn-danger btn-sm" :disabled="hunterForDetail.status.text!=='대기중'">추방</button><button @click="showHunterDetailModal=false" class="btn btn-ghost btn-sm">닫기</button></div>
+    </div></div>
+
+    <!-- MODAL: Confirm -->
+    <div v-if="showConfirmModal" class="modal-overlay" @click="showConfirmModal=false"><div class="modal-box" @click.stop style="max-width:340px;text-align:center">
+        <i class="fas fa-exclamation-triangle" style="font-size:24px;color:#fbbf24;margin-bottom:12px"></i>
+        <p style="font-size:13px;margin-bottom:16px">{{ confirmText }}</p>
+        <div style="display:flex;justify-content:center;gap:8px"><button @click="showConfirmModal=false" class="btn btn-ghost btn-sm">취소</button><button @click="executeConfirm" class="btn btn-danger btn-sm">확인</button></div>
+    </div></div>
+
+    <!-- Notification -->
+    <div v-if="notification.show" class="notif"><div class="notif-card" :class="notification.type==='success'?'notif-success':'notif-error'"><i class="fas" :class="notification.type==='success'?'fa-check-circle':'fa-times-circle'" :style="{color:notification.type==='success'?'#22c55e':'#ef4444'}"></i><span>{{ notification.message }}</span></div></div>
+</div>
+
+<script src="https://unpkg.com/vue@3"></script>
+<script>
+/* ===== GAME LOGIC (same as v3, compressed) ===== */
+const{createApp,ref,reactive,onMounted,computed,watch,nextTick}=Vue;
+createApp({setup(){
+const activeTab=ref('guild');
+const tabsManage=[{id:'guild',name:'길드',icon:'fas fa-home'},{id:'hunters',name:'헌터',icon:'fas fa-users'},{id:'inventory',name:'인벤토리',icon:'fas fa-box'}];
+const tabsCombat=[{id:'dungeon',name:'던전',icon:'fas fa-dungeon'},{id:'raid',name:'레이드',icon:'fas fa-skull-crossbones'},{id:'expedition',name:'원정',icon:'fas fa-compass'}];
+const tabsEconomy=[{id:'scout',name:'스카우트',icon:'fas fa-user-plus'},{id:'exchange',name:'교환소',icon:'fas fa-exchange-alt'},{id:'quest',name:'의뢰',icon:'fas fa-scroll'}];
+const tabsRecord=[{id:'mission',name:'임무',icon:'fas fa-tasks'},{id:'collection',name:'도감',icon:'fas fa-book'},{id:'ranking',name:'랭킹',icon:'fas fa-trophy'}];
+const tabs=[...tabsManage,...tabsCombat,...tabsEconomy,...tabsRecord];
+const initialGuild={name:'',level:1,exp:0,maxExp:100,statPoints:0},initialResources={gold:5000,crystals:100,fame:0};
+const guild=reactive({...initialGuild}),resources=reactive({...initialResources}),hunters=reactive([]),inventory=reactive([]),dungeons=reactive([]),raidBosses=reactive({}),quests=reactive([]),activeQuests=reactive([]),dailyMissions=reactive([]),weeklyMissions=reactive([]);
+const dailyBonusAttribute=ref('불'),dungeonTimer=ref(600),raidTimer=ref(1800);let bonusAttrTimer=86400,questGenTimer=30,raidBattleInterval=null;
+const selectedHunter=ref(null),notification=reactive({show:false,message:'',type:'success'}),showMissionModal=ref(false),currentMission=reactive({type:'',target:null}),selectedParty=reactive([]);
+const showRaidBattleModal=ref(false),raidBattle=reactive({status:'ongoing',log:[],boss:{},party:{},turn:0}),battleLogContainer=ref(null),showGuildNameModal=ref(false),guildNameInput=ref(''),inventoryTab=ref('consumable');
+const showQuestModal=ref(false),currentQuest=ref(null),selectedQuestHunter=ref(null),raidRankTab=ref('S');
+const hunterListFilter=reactive({attribute:'all',job:'all',rank:'all'}),hunterListSort=ref('rank_desc'),dispatchFilter=reactive({attribute:'all',job:'all',rank:'all'}),dispatchSort=ref('rank_desc');
+const showHunterDetailModal=ref(false),hunterForDetail=ref(null);
+const showConfirmModal=ref(false),confirmText=ref(''),confirmCallback=ref(null),autoUsePotions=ref(true),missionTab=ref('daily'),showEquipModal=ref(false),itemToEquip=ref(null),collectionTab=ref('collection');
+const trainingSlots=reactive([{hunterId:null,accumulatedExp:0},{hunterId:null,accumulatedExp:0},{hunterId:null,accumulatedExp:0},{hunterId:null,accumulatedExp:0}]);
+const showTrainingModal=ref(false),trainingSlotIndex=ref(0);
+const expeditions=reactive([]),activeExpeditions=reactive([]),expeditionTimer=ref(7200);
+const showExpeditionModal=ref(false),currentExpedition=ref(null),expeditionParty=reactive([]);
+const showDungeonEvent=ref(false),dungeonEventData=reactive({event:null,dungeon:null,party:[]});
+const collection=reactive({});
+const achievements=reactive([
+{id:'first_scout',name:'첫 만남',desc:'헌터를 처음 모집',target:1,progress:0,reward:10,completed:false,claimed:false,type:'scout'},
+{id:'scout_10',name:'인맥왕',desc:'헌터 10회 모집',target:10,progress:0,reward:30,completed:false,claimed:false,type:'scout'},
+{id:'first_dungeon',name:'던전 입문',desc:'던전 첫 클리어',target:1,progress:0,reward:10,completed:false,claimed:false,type:'clearDungeon'},
+{id:'dungeon_50',name:'던전 마스터',desc:'던전 50회 클리어',target:50,progress:0,reward:100,completed:false,claimed:false,type:'clearDungeon'},
+{id:'first_raid',name:'레이드 첫 승리',desc:'레이드 첫 클리어',target:1,progress:0,reward:20,completed:false,claimed:false,type:'clearRaid'},
+{id:'raid_10',name:'레이드 전문가',desc:'레이드 10회 클리어',target:10,progress:0,reward:80,completed:false,claimed:false,type:'clearRaid'},
+{id:'quest_20',name:'의뢰 전문가',desc:'의뢰 20회 완료',target:20,progress:0,reward:50,completed:false,claimed:false,type:'completeQuest'},
+{id:'collect_10',name:'수집가',desc:'도감 10칸',target:10,progress:0,reward:30,completed:false,claimed:false,type:'collection'},
+{id:'collect_30',name:'박물관장',desc:'도감 30칸',target:30,progress:0,reward:100,completed:false,claimed:false,type:'collection'},
+{id:'level_10',name:'성장의 시작',desc:'레벨업 10회',target:10,progress:0,reward:20,completed:false,claimed:false,type:'levelUpHunter'},
+{id:'level_50',name:'사범',desc:'레벨업 50회',target:50,progress:0,reward:80,completed:false,claimed:false,type:'levelUpHunter'},
+{id:'guild_5',name:'성장하는 길드',desc:'길드 Lv.5',target:5,progress:0,reward:50,completed:false,claimed:false,type:'guildLevel'},
+{id:'guild_10',name:'명문 길드',desc:'길드 Lv.10',target:10,progress:0,reward:150,completed:false,claimed:false,type:'guildLevel'},
+{id:'expedition_5',name:'탐험가',desc:'원정 5회 완료',target:5,progress:0,reward:40,completed:false,claimed:false,type:'completeExpedition'},
+{id:'gold_100k',name:'부자 길드',desc:'골드 100,000 보유',target:100000,progress:0,reward:20,completed:false,claimed:false,type:'goldHeld'}]);
+const pickerTitle=ref(''),pickerSubtitle=ref(''),pickerMode=ref(''),pickerSelectedId=ref(null);
+const pickerHunters=computed(()=>{const a=hunters.filter(h=>h.status.text==='대기중'&&!trainingSlots.some(s=>s.hunterId===h.id));if(pickerMode.value==='quest'&&currentQuest.value)return currentQuest.value.type==='공용'?a:a.filter(h=>h.job===currentQuest.value.type);return a});
+const guildUpgrades=reactive({maxHunters:{level:0,cost:1},trainingSlots:{level:0,cost:2},불:{level:0,cost:1,boost:.01},물:{level:0,cost:1,boost:.01},대지:{level:0,cost:1,boost:.01},빛:{level:0,cost:1,boost:.01},어둠:{level:0,cost:1,boost:.01}});
+const rankingData=reactive({league:'브론즈',guilds:[],resetTimer:86400,leagueColor:'대지',lastRankingReset:null});
+const KOREAN_SURNAMES=["김","이","박","최","정","강","조","윤","장","임","한","오","서","신","권"],KOREAN_GIVEN_NAMES=["서준","하준","도윤","시우","지호","주원","예준","서윤","하윤","지우","서연","하은","민준","유준","수호","은우","채원","다은","지아","나은"];
+const ATTRIBUTES=['불','물','대지','빛','어둠'],ADVANTAGES={'불':'대지','물':'불','대지':'물','빛':'어둠','어둠':'빛'};
+const JOBS={'탱커':{hp:1.5,atk:.7},'딜러':{hp:1,atk:1.2},'힐러':{hp:1.2,atk:.8}},JOBS_LIST=Object.keys(JOBS);
+const RANKS={'F':1,'E':3,'D':10,'C':35,'B':120,'A':400,'S':1200},RANK_NAMES_ORDERED=['F','E','D','C','B','A','S'];
+const EQUIPMENT_PREFIXES=['강력한','신속한','견고한','빛나는','어두운','화염의','냉기의','대지의','정교한','고대의','축복받은','저주받은'];
+const EQUIPMENT_SLOTS={'목걸이':'necklace','반지':'ring','팔찌':'bracelet','망토':'cape'};
+const RARITY_DATA={'일반':{weight:70,multiplier:1},'희귀':{weight:25,multiplier:1.6},'영웅':{weight:5,multiplier:2.8},'전설':{weight:1,multiplier:5}};
+const SKILL_CHANCE={'탱커':.35,'딜러':.25,'힐러':.4};
+const TRAITS=[
+{name:'호전적',desc:'ATK +15%, 피격 시 10% 추가 피해',atkMul:1.15,hpMul:1,extraDmgTaken:.1},
+{name:'신중',desc:'HP +15%, ATK -5%',atkMul:.95,hpMul:1.15,extraDmgTaken:0},
+{name:'천재',desc:'EXP 획득 +30%',atkMul:1,hpMul:1,expBonus:.3},
+{name:'행운',desc:'보상 골드 +20%',atkMul:1,hpMul:1,goldBonus:.2},
+{name:'수호자',desc:'HP +10%, 동료 감싸기 확률',atkMul:1,hpMul:1.1,coverChance:.15},
+{name:'광전사',desc:'ATK +25%, HP -10%',atkMul:1.25,hpMul:.9,extraDmgTaken:0},
+{name:'재생',desc:'매턴 HP 2% 자동 회복',atkMul:1,hpMul:1,regen:.02},
+{name:'냉정',desc:'스킬 쿨다운 -1턴',atkMul:1,hpMul:1,cdReduce:1},
+];
+const DUNGEON_EVENTS=[
+{text:'갈림길을 발견했다!',choices:[{label:'왼쪽 (보물 냄새)',desc:'보상 2배, 함정 30%확률',rewardMul:2,trapChance:.3,trapDmg:.5},{label:'오른쪽 (안전한 길)',desc:'보상 그대로, 안전',rewardMul:1,trapChance:0,trapDmg:0}]},
+{text:'수상한 상인을 만났다!',choices:[{label:'거래하기 (1,000G)',desc:'희귀 장비 확률 50%',cost:1000,equipChance:.5,rewardMul:1,trapChance:0},{label:'무시하기',desc:'그냥 지나간다',rewardMul:1,trapChance:0,trapDmg:0}]},
+{text:'빛나는 제단을 발견했다!',choices:[{label:'기도하기',desc:'파티 경험치 3배 or 저주 (50/50)',rewardMul:1,expMul:3,curseChance:.5,trapChance:0},{label:'그냥 지나가기',desc:'안전하게 진행',rewardMul:1,trapChance:0,trapDmg:0}]},
+{text:'보물 상자가 보인다!',choices:[{label:'열어보기',desc:'골드 3배 but 미믹 25%',rewardMul:3,trapChance:.25,trapDmg:.7},{label:'경계하며 열기',desc:'골드 1.5배, 안전',rewardMul:1.5,trapChance:0,trapDmg:0}]},
+];
+const prestige=reactive({level:0,totalResets:0,bonuses:{atkPct:0,hpPct:0,goldPct:0,expPct:0}});
+const TOTAL_COLLECTION=ATTRIBUTES.length*JOBS_LIST.length*RANK_NAMES_ORDERED.length;
+const SKILLS_DB={'불':{'탱커':[{name:'화염 방패',description:'방어력 20%↑',type:'buff',target:'self',effect:'def_up',value:.2,duration:3,cooldown:5},{name:'도발',description:'보스 ATK 10%↓',type:'debuff',target:'enemy',effect:'atk_down',value:.1,duration:2,cooldown:4}],'딜러':[{name:'화염구',description:'ATK 200%',type:'damage',target:'enemy',value:2,cooldown:3},{name:'점화',description:'3턴 DoT',type:'dot',target:'enemy',value:.5,duration:3,cooldown:5}],'힐러':[{name:'치유의 불꽃',description:'파티 HP 10%',type:'heal',target:'party',value:.1,cooldown:4},{name:'정화',description:'디버프 제거',type:'cleanse',target:'party',cooldown:6}]},'물':{'탱커':[{name:'물의 장벽',description:'1턴 무적',type:'invincible',target:'self',duration:1,cooldown:7},{name:'해일',description:'1턴 기절',type:'stun',target:'enemy',duration:1,cooldown:8}],'딜러':[{name:'얼음 송곳',description:'관통 150%',type:'pure_damage',target:'enemy',value:1.5,cooldown:4},{name:'동결',description:'공속 20%↓',type:'debuff',target:'enemy',effect:'aspd_down',value:.2,duration:3,cooldown:5}],'힐러':[{name:'치유의 파도',description:'파티 HP 20%',type:'heal',target:'party',value:.2,cooldown:5},{name:'샘물',description:'파티 ATK 15%↑',type:'buff',target:'party',effect:'atk_up',value:.15,duration:3,cooldown:6}]},'대지':{'탱커':[{name:'석화 피부',description:'방어 50%↑',type:'buff',target:'self',effect:'def_up',value:.5,duration:2,cooldown:6},{name:'가시 갑옷',description:'30% 반사',type:'reflect',target:'self',value:.3,duration:3,cooldown:7}],'딜러':[{name:'암석 투척',description:'ATK 250%',type:'damage',target:'enemy',value:2.5,cooldown:4},{name:'지진',description:'기절+피해',type:'stun_damage',target:'enemy',value:.5,duration:1,cooldown:8}],'힐러':[{name:'축복',description:'최대HP 15%↑',type:'buff',target:'party',effect:'max_hp_up',value:.15,duration:4,cooldown:7},{name:'생명의 씨앗',description:'아군 HoT',type:'hot',target:'ally',value:.1,duration:3,cooldown:5}]},'빛':{'탱커':[{name:'수호 오라',description:'파티 DEF 15%↑',type:'buff',target:'party',effect:'def_up',value:.15,duration:3,cooldown:6},{name:'천상의 가호',description:'1턴 무적',type:'invincible',target:'self',duration:1,cooldown:9}],'딜러':[{name:'천벌',description:'200%+DEF↓',type:'damage_debuff',target:'enemy',value:2,effect:'def_down',debuffValue:.15,duration:2,cooldown:6},{name:'빛의 낙인',description:'받는 피해 10%↑',type:'debuff',target:'enemy',effect:'dmg_taken_up',value:.1,duration:3,cooldown:5}],'힐러':[{name:'성스러운 치유',description:'파티 HP 25%',type:'heal',target:'party',value:.25,cooldown:6},{name:'부활',description:'아군 부활 50%',type:'revive',target:'ally',value:.5,cooldown:10}]},'어둠':{'탱커':[{name:'어둠 흡수',description:'50% 흡혈',type:'lifesteal',target:'self',value:.5,duration:3,cooldown:6},{name:'공허의 갑옷',description:'크리 불가',type:'debuff',target:'enemy',effect:'no_crit',duration:3,cooldown:7}],'딜러':[{name:'영혼 착취',description:'180%+ATK↑',type:'damage_buff',target:'enemy',value:1.8,effect:'atk_up',buffValue:.1,duration:3,cooldown:5},{name:'저주',description:'ATK/DEF 10%↓',type:'debuff_multi',target:'enemy',effects:[{effect:'atk_down',value:.1},{effect:'def_down',value:.1}],duration:2,cooldown:6}],'힐러':[{name:'수혈',description:'HP10%→아군30%',type:'sacrifice_heal',target:'ally',cost:.1,value:.3,cooldown:4},{name:'불멸 계약',description:'2턴 죽음방지',type:'death_ward',target:'ally',duration:2,cooldown:9}]}};
+const QUEST_NAMES={'공용':['약초 채집','슬라임 퇴치','고블린 소탕','배달 임무','마물 감시'],'탱커':['호위 임무','방어선 사수','도발 훈련'],'딜러':['오크 사냥','현상금 사냥','파괴 공작'],'힐러':['부상자 치료','성수 운반','정화 의식']};
+const EXPEDITION_NAMES=['잊혀진 숲 탐사','고대 유적 조사','해저 동굴 원정','용의 둥지 탐색','암흑 대륙 탐험','마계 변경 정찰','천상의 탑 등반','지하 미궁 탐색'];
+const MISSIONS_DB={daily:[{id:'d_dungeon',type:'clearDungeon',targetValue:3,description:'던전 3회 클리어',reward:{gold:5000}},{id:'d_quest',type:'completeQuest',targetValue:5,description:'의뢰 5회 완료',reward:{crystals:10}},{id:'d_scout',type:'scout',targetValue:1,description:'헌터 1회 모집',reward:{gold:2000}},{id:'d_exchange',type:'exchange',targetValue:1,description:'교환소 1회',reward:{gold:3000}},{id:'d_raid',type:'clearRaid',targetValue:1,description:'레이드 1회',reward:{crystals:20}}],weekly:[{id:'w_dungeon',type:'clearDungeon',targetValue:20,description:'던전 20회',reward:{crystals:50}},{id:'w_raid',type:'clearRaid',targetValue:3,description:'레이드 3회',reward:{crystals:100}},{id:'w_scout_premium',type:'scoutPremium',targetValue:1,description:'고급 계약 1회',reward:{gold:50000}},{id:'w_quest',type:'completeQuest',targetValue:25,description:'의뢰 25회',reward:{crystals:30}},{id:'w_hunter_level',type:'levelUpHunter',targetValue:10,description:'레벨업 10회',reward:{gold:20000}}]};
+const NPC_ADJ=['용맹한','지혜로운','강철의','불멸의','그림자','폭풍의','새벽의','황금의'],NPC_NOUN=['사자','늑대','독수리','기사단','용병단','암살단','수호자','파수꾼'];
+const LEAGUES=['브론즈','실버','골드','플래티넘'],LEAGUE_REWARDS={'브론즈':[{gold:5000,crystals:10},{gold:2000},{gold:500}],'실버':[{gold:20000,crystals:50},{gold:10000,crystals:10},{gold:2000}],'골드':[{gold:100000,crystals:200},{gold:50000,crystals:50},{gold:10000}],'플래티넘':[{gold:500000,crystals:1000},{gold:200000,crystals:200},{gold:50000}]};
+const scoutOptions=[{type:'normal_1k',name:'일반 계약',desc:'F~C등급',costText:'1,000G',costColor:'text-attr-대지'},{type:'normal_10k',name:'숙련 계약',desc:'D~C등급',costText:'10,000G',costColor:'text-attr-대지'},{type:'premium_100',name:'고급 계약',desc:'D~B등급',costText:'100💎',costColor:'text-attr-물'},{type:'premium_500',name:'왕실 계약',desc:'B~A등급',costText:'500💎',costColor:'text-attr-물'},{type:'premium_5k',name:'전설 계약',desc:'A~S등급',costText:'3,000💎',costColor:'text-attr-어둠'}];
+const potionOptions=[{name:'체력 포션(30%)',type:'health',value:.3,cost:1000},{name:'체력 포션(50%)',type:'health',value:.5,cost:3000},{name:'체력 포션(80%)',type:'health',value:.8,cost:5000},{name:'소생 포션',type:'revival',value:.5,cost:10000}];
+const equipBoxOptions=[{name:'일반 상자',desc:'일반 F~C 10개',rarity:'일반',cost:{gold:5000},amount:10,rankRange:['F','E','D','C']},{name:'희귀 상자',desc:'희귀 F~C 10개',rarity:'희귀',cost:{gold:50000},amount:10,rankRange:['F','E','D','C']},{name:'상급 희귀',desc:'희귀 B~S 5개',rarity:'희귀',cost:{gold:500000},amount:5,rankRange:['B','A','S']},{name:'고급 일반',desc:'일반 B~S 10개',rarity:'일반',cost:{crystals:100},amount:10,rankRange:['B','A','S']},{name:'최고급',desc:'희귀 A~S 5개',rarity:'희귀',cost:{crystals:3000},amount:5,rankRange:['A','S']}];
+
+// Guild upgrade list for UI
+const guildUpgradeList=computed(()=>[
+{key:'maxHunters',label:'최대 인원',value:guild.maxHunters+'명',color:'#60a5fa'},
+{key:'trainingSlots',label:'훈련 슬롯',value:maxTrainingSlots.value+'칸',color:'#4ade80'},
+...ATTRIBUTES.map(a=>({key:a,label:a+' 강화',value:'+'+(guildUpgrades[a].level*guildUpgrades[a].boost*100).toFixed(0)+'%',color:({'불':'#f87171','물':'#60a5fa','대지':'#fbbf24','빛':'#fde047','어둠':'#c4b5fd'})[a]}))]);
+
+guild.maxHunters=computed(()=>5+guildUpgrades.maxHunters.level);
+const maxTrainingSlots=computed(()=>2+guildUpgrades.trainingSlots.level);
+const sortedLeagueGuilds=computed(()=>[...rankingData.guilds].sort((a,b)=>b.score-a.score));
+const collectionCount=computed(()=>Object.values(collection).filter(Boolean).length);
+const collectionBonus=computed(()=>Math.floor(collectionCount.value/10));
+const completedAchievementCount=computed(()=>achievements.filter(a=>a.claimed).length);
+const applyFS=(l,f,s)=>{let p=[...l].filter(h=>f.attribute==='all'||h.attribute===f.attribute).filter(h=>f.job==='all'||h.job===f.job).filter(h=>f.rank==='all'||h.rank===f.rank);switch(s){case'level_desc':return p.sort((a,b)=>b.level-a.level);case'power_desc':return p.sort((a,b)=>calculateHunterPower(b)-calculateHunterPower(a));default:return p.sort((a,b)=>{const rA=RANK_NAMES_ORDERED.indexOf(a.rank),rB=RANK_NAMES_ORDERED.indexOf(b.rank);return rB!==rA?rB-rA:b.level-a.level})}};
+const sortedHunters=computed(()=>applyFS(hunters,hunterListFilter,hunterListSort.value));
+const filteredAndSortedDispatchHunters=computed(()=>applyFS(hunters.filter(h=>h.status.text==='대기중'&&!(h.injuredUntil&&h.injuredUntil>Date.now())),dispatchFilter,dispatchSort.value));
+const availableHunters=computed(()=>hunters.filter(h=>h.status.text==='대기중'&&!(h.injuredUntil&&h.injuredUntil>Date.now())));
+const calculateSynergyBonus=(p,t)=>{if(!p||!p.length)return 0;let b=0;const ua=new Set(p.map(h=>h.attribute)),uj=new Set(p.map(h=>h.job));if(ua.size===1&&p.length>=3)b+=20;else if(ua.size===2&&p.length>=3)b+=8;if(uj.has('탱커')&&uj.has('딜러')&&uj.has('힐러'))b+=15;if(t)b+=p.filter(h=>ADVANTAGES[h.attribute]===t.attribute).length*5;return b};
+const currentPartyPower=computed(()=>{const b=selectedParty.reduce((t,h)=>t+calculateHunterPower(h),0);return Math.floor(b*(1+calculateSynergyBonus(selectedParty,currentMission.target)/100))});
+const partySynergies=computed(()=>{if(!selectedParty.length||!currentMission.target)return[];const s=[];const ua=new Set(selectedParty.map(h=>h.attribute)),uj=new Set(selectedParty.map(h=>h.job));if(ua.size===1&&selectedParty.length>=3)s.push({name:'속성통일',bonus:20});else if(ua.size===2&&selectedParty.length>=3)s.push({name:'듀얼',bonus:8});if(uj.has('탱커')&&uj.has('딜러')&&uj.has('힐러'))s.push({name:'밸런스',bonus:15});const ac=selectedParty.filter(h=>ADVANTAGES[h.attribute]===currentMission.target.attribute).length;if(ac>0)s.push({name:'상성',bonus:ac*5});return s});
+const missionButtonStatus=computed(()=>{if(selectedParty.length===0)return{disabled:true,text:'파견',reason:'헌터를 선택하세요.'};if(currentMission.type==='raid'&&selectedParty.length!==8)return{disabled:true,text:'불가',reason:'8명 필요'};return{disabled:false,text:'파견',reason:''}});
+const consumableItems=computed(()=>inventory.filter(i=>i.type==='consumable'));
+const equipmentItems=computed(()=>inventory.filter(i=>i.type==='equipment'));
+
+const showNoti=(m,t='success',d=3000)=>{notification.message=m;notification.type=t;notification.show=true;setTimeout(()=>{notification.show=false},d)};
+const formatTime=s=>{if(isNaN(s)||s<0)return'00:00';if(s>=3600)return`${Math.floor(s/3600)}:${Math.floor((s%3600)/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`;return`${Math.floor(s/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`};
+const formatExpeditionTime=s=>{const h=Math.floor(s/3600),m=Math.floor((s%3600)/60);return h>0?`${h}시간${m>0?` ${m}분`:''}`:` ${m}분`};
+const getWeightedRank=w=>{let t=Object.values(w).reduce((s,v)=>s+v,0),r=Math.random()*t;for(const k in w){if(r<w[k])return k;r-=w[k]}return Object.keys(w)[0]};
+const getHunterTotalStats=h=>{if(!h||!h.baseStats)return{hp:0,atk:0};const t={hp:h.baseStats.hp,atk:h.baseStats.atk};for(const s in h.equipment){const i=h.equipment[s];if(i){if(i.stats.hp)t.hp+=i.stats.hp;if(i.stats.atk)t.atk+=i.stats.atk}}const cb=collectionBonus.value;const tr=h.trait||{atkMul:1,hpMul:1};t.hp=Math.floor(t.hp*(1+cb/100)*(tr.hpMul||1)*(1+prestige.bonuses.hpPct/100));t.atk=Math.floor(t.atk*(1+cb/100)*(tr.atkMul||1)*(1+prestige.bonuses.atkPct/100));return t};
+const calculateHunterPower=h=>{if(!h)return 0;const s=getHunterTotalStats(h);return Math.floor(s.hp+s.atk*5)};
+const getDungeonReward=d=>Math.floor(500*Math.pow(2.5,RANK_NAMES_ORDERED.indexOf(d.rank)));
+const getHunterName=id=>{const h=hunters.find(x=>x.id===id);return h?h.name:'?'};
+const getQuestTypeColor=t=>({탱커:'text-attr-물',딜러:'text-attr-불',힐러:'text-attr-빛'}[t]||'');
+const getTrainingExpRate=id=>{const h=hunters.find(x=>x.id===id);if(!h)return 0;return Math.floor((RANK_NAMES_ORDERED.indexOf(h.rank)+1)*5+h.level*2)};
+const openConfirmModal=(t,cb)=>{confirmText.value=t;confirmCallback.value=cb;showConfirmModal.value=true};
+const executeConfirm=()=>{if(typeof confirmCallback.value==='function')confirmCallback.value();showConfirmModal.value=false};
+const registerCollection=h=>{const k=`${h.attribute}_${h.job}_${h.rank}`;if(!collection[k]){collection[k]=true;updateAchievementProgress('collection',collectionCount.value)}};
+const updateAchievementProgress=(t,v)=>{achievements.forEach(a=>{if(a.type===t&&!a.claimed){if(['goldHeld','guildLevel','collection'].includes(t))a.progress=v;else a.progress=(a.progress||0)+1;if(a.progress>=a.target)a.completed=true}})};
+const claimAchievement=a=>{if(a.completed&&!a.claimed){resources.crystals+=a.reward;a.claimed=true;showNoti(`업적! +${a.reward}💎`)}};
+const updateMissionProgress=t=>{[...dailyMissions,...weeklyMissions].forEach(m=>{if(m.type===t&&!m.claimed)m.progress++});updateAchievementProgress(t)};
+const processLevelUp=h=>{while(h.exp>=h.maxExp){h.level++;h.exp-=h.maxExp;h.maxExp=Math.floor(h.maxExp*1.15);h.baseStats.hp=Math.floor(h.baseStats.hp*1.06);h.baseStats.atk=Math.floor(h.baseStats.atk*1.06);showNoti(`${h.name} Lv.${h.level}!`);updateMissionProgress('levelUpHunter')}};
+const createHunter=(o={})=>{const c={rankPool:{'F':60,'E':25,'D':10,'C':5},job:null,rank:null,...o};const rank=c.rank||getWeightedRank(c.rankPool);const rm=RANKS[rank];const job=c.job||JOBS_LIST[Math.floor(Math.random()*JOBS_LIST.length)];const bs=JOBS[job];const attr=ATTRIBUTES[Math.floor(Math.random()*ATTRIBUTES.length)];const sp=SKILLS_DB[attr][job]?SKILLS_DB[attr][job].slice():[];const skills=[];for(let i=0;i<2&&sp.length>0;i++)skills.push(sp.splice(Math.floor(Math.random()*sp.length),1)[0]);const name=KOREAN_SURNAMES[Math.floor(Math.random()*KOREAN_SURNAMES.length)]+KOREAN_GIVEN_NAMES[Math.floor(Math.random()*KOREAN_GIVEN_NAMES.length)];const h={id:Date.now()+Math.random(),name,rank,job,attribute:attr,level:1,exp:0,maxExp:100,baseStats:{hp:Math.floor(100*bs.hp*rm),atk:Math.floor(10*bs.atk*rm)},equipment:{necklace:null,ring:null,bracelet:null,cape:null},skills,trait:TRAITS[Math.floor(Math.random()*TRAITS.length)],injuredUntil:0,status:{text:'대기중',color:'text-attr-빛'}};registerCollection(h);return h};
+const createInitialHunters=()=>{hunters.push(createHunter({rank:'F',job:'딜러'}));hunters.push(createHunter({rank:'F',job:'탱커'}))};
+const scoutHunter=type=>{if(hunters.length>=guild.maxHunters)return showNoti('가득 찼습니다.','error');const opts={'normal_1k':{cost:{gold:1000},rankPool:{'F':60,'E':25,'D':10,'C':5}},'normal_10k':{cost:{gold:10000},rankPool:{'D':70,'C':30}},'premium_100':{cost:{crystals:100},rankPool:{'D':50,'C':40,'B':10}},'premium_500':{cost:{crystals:500},rankPool:{'B':70,'A':30}},'premium_5k':{cost:{crystals:3000},rankPool:{'A':90,'S':10}}};const o=opts[type];if(!o)return;if((o.cost.gold&&resources.gold<o.cost.gold)||(o.cost.crystals&&resources.crystals<o.cost.crystals))return showNoti('재화 부족','error');if(o.cost.gold)resources.gold-=o.cost.gold;if(o.cost.crystals)resources.crystals-=o.cost.crystals;const h=createHunter({rankPool:o.rankPool});hunters.push(h);showNoti(`[${h.rank}] ${h.name} 합류!`);updateMissionProgress('scout');if(type.startsWith('premium'))updateMissionProgress('scoutPremium')};
+const generateDungeons=()=>{dungeons.splice(0);for(let i=0;i<9;i++){const rank=RANK_NAMES_ORDERED[Math.floor(Math.random()*RANK_NAMES_ORDERED.length)];const attr=Math.random()<.3?dailyBonusAttribute.value:ATTRIBUTES[Math.floor(Math.random()*ATTRIBUTES.length)];dungeons.push({id:Date.now()+i,name:`${attr} 동굴`,rank,attribute:attr,power:Math.floor(40*RANKS[rank]*(1+Math.random()*.3)),cleared:false})}};
+const generateRaidBosses=()=>{Object.keys(raidBosses).forEach(k=>delete raidBosses[k]);RANK_NAMES_ORDERED.forEach(rank=>{const attr=Math.random()<.5?dailyBonusAttribute.value:ATTRIBUTES[Math.floor(Math.random()*ATTRIBUTES.length)];const ri=RANK_NAMES_ORDERED.indexOf(rank);raidBosses[rank]={id:Date.now()+Math.random(),name:`[${rank}급] ${attr} 군주`,rank,attribute:attr,power:Math.floor(1500*RANKS[rank]),reward:{gold:Math.floor(3000*RANKS[rank]),crystals:Math.floor(8*Math.pow(ri+1,2)),fame:Math.floor(.5*RANKS[rank])},defeated:false}})};
+const generateExpeditions=()=>{expeditions.splice(0);for(let i=0;i<4;i++){const rank=getWeightedRank({'F':20,'E':25,'D':25,'C':15,'B':10,'A':4,'S':1});const ri=RANK_NAMES_ORDERED.indexOf(rank);const dur=(ri+1)*1800*(1+Math.random());const name=EXPEDITION_NAMES[Math.floor(Math.random()*EXPEDITION_NAMES.length)];expeditions.push({id:Date.now()+i,name:`${name} [${rank}급]`,rank,partySize:Math.min(4,Math.max(2,ri<3?2:ri<5?3:4)),duration:Math.floor(dur),reward:{gold:Math.floor(2000*RANKS[rank]*(1+Math.random()*.5)),crystals:Math.floor(5*Math.pow(ri+1,1.5)),exp:Math.floor(500*RANKS[rank]),equipChance:ri>=3?.3+ri*.05:0}})}};
+const openExpeditionModal=e=>{currentExpedition.value=e;expeditionParty.splice(0);showExpeditionModal.value=true};
+const toggleExpeditionHunter=h=>{const i=expeditionParty.findIndex(x=>x.id===h.id);if(i>-1)expeditionParty.splice(i,1);else if(currentExpedition.value&&expeditionParty.length<currentExpedition.value.partySize)expeditionParty.push(h)};
+const startExpedition=()=>{if(!currentExpedition.value||expeditionParty.length!==currentExpedition.value.partySize)return;expeditionParty.forEach(h=>{const hu=hunters.find(x=>x.id===h.id);if(hu)hu.status={text:'원정중',color:'text-attr-어둠'}});activeExpeditions.push({...currentExpedition.value,partyIds:expeditionParty.map(h=>h.id),partyNames:expeditionParty.map(h=>h.name),completionTime:Date.now()+currentExpedition.value.duration*1000,timeLeft:currentExpedition.value.duration});const ei=expeditions.findIndex(e=>e.id===currentExpedition.value.id);if(ei>-1)expeditions.splice(ei,1);showExpeditionModal.value=false;showNoti('원정 출발!')};
+const completeExpedition=(id,instant=false)=>{const ei=activeExpeditions.findIndex(e=>e.id===id);if(ei<0)return;const e=activeExpeditions[ei];if(instant){if(resources.crystals<20)return showNoti('💎 부족','error');resources.crystals-=20}resources.gold+=e.reward.gold;resources.crystals+=e.reward.crystals;guild.exp+=Math.floor(e.reward.exp/3);e.partyIds.forEach(pid=>{const h=hunters.find(x=>x.id===pid);if(h){h.exp+=e.reward.exp;processLevelUp(h);h.status={text:'대기중',color:'text-attr-빛'}}});if(e.reward.equipChance&&Math.random()<e.reward.equipChance){const eq=generateEquipment(e.rank,ATTRIBUTES[Math.floor(Math.random()*ATTRIBUTES.length)],{'일반':40,'희귀':35,'영웅':18,'전설':7});addItemToInventory(eq);showNoti(`[${eq.rarity}] ${eq.name} 획득!`)}activeExpeditions.splice(ei,1);showNoti(`원정 완료! +${e.reward.gold.toLocaleString()}G`);updateAchievementProgress('completeExpedition')};
+const openTrainingModal=idx=>{trainingSlotIndex.value=idx;pickerTitle.value='훈련 배치';pickerSubtitle.value='';pickerMode.value='training';pickerSelectedId.value=null;showQuestModal.value=true};
+const removeFromTraining=idx=>{const s=trainingSlots[idx];if(!s.hunterId)return;const h=hunters.find(x=>x.id===s.hunterId);if(h){h.exp+=Math.floor(s.accumulatedExp||0);processLevelUp(h);h.status={text:'대기중',color:'text-attr-빛'}}s.hunterId=null;s.accumulatedExp=0;showNoti('회수!')};
+const openQuestModal=q=>{currentQuest.value=q;pickerTitle.value=`${q.name}`;pickerSubtitle.value=q.type==='공용'?'아무 직업':'필요: '+q.type;pickerMode.value='quest';pickerSelectedId.value=null;showQuestModal.value=true};
+const selectPickerHunter=h=>{pickerSelectedId.value=h.id};
+const confirmPicker=()=>{if(pickerMode.value==='quest')dispatchHunterToQuest();else if(pickerMode.value==='training'){const h=hunters.find(x=>x.id===pickerSelectedId.value);if(h){h.status={text:'훈련중',color:'text-attr-물'};trainingSlots[trainingSlotIndex.value].hunterId=h.id;trainingSlots[trainingSlotIndex.value].accumulatedExp=0;showNoti(`${h.name} 훈련 시작!`)}}showQuestModal.value=false};
+const upgradeGuildStat=s=>{const u=guildUpgrades[s];if(guild.statPoints>=u.cost){guild.statPoints-=u.cost;u.level++;u.cost=Math.ceil(u.cost*1.5)}else showNoti('포인트 부족','error')};
+watch(()=>guild.exp,ne=>{while(ne>=guild.maxExp){guild.level++;ne-=guild.maxExp;guild.maxExp=Math.floor(guild.maxExp*1.4);guild.statPoints+=3;showNoti(`길드 Lv.${guild.level}! +3P`);updateAchievementProgress('guildLevel',guild.level)}guild.exp=ne});
+const openMissionModal=(t,tgt)=>{currentMission.type=t;currentMission.target=tgt;selectedParty.splice(0);showMissionModal.value=true};
+const closeMissionModal=()=>{showMissionModal.value=false;Object.assign(dispatchFilter,{attribute:'all',job:'all',rank:'all'});autoUsePotions.value=true};
+const toggleHunterSelection=h=>{const i=selectedParty.findIndex(x=>x.id===h.id);const max=currentMission.type==='raid'?8:4;if(i>-1)selectedParty.splice(i,1);else if(selectedParty.length<max)selectedParty.push(h);else showNoti(`최대 ${max}명`,'error')};
+const isSelected=h=>selectedParty.some(x=>x.id===h.id);
+const startMission=()=>{showMissionModal.value=false;const party=[...selectedParty],target={...currentMission.target};if(currentMission.type==='raid'){startRaidBattle(party,target,autoUsePotions.value);return}
+// Dungeon: 50% chance of event
+if(Math.random()<0.5){const evt=DUNGEON_EVENTS[Math.floor(Math.random()*DUNGEON_EVENTS.length)];dungeonEventData.event=evt;dungeonEventData.dungeon=target;dungeonEventData.party=party;showDungeonEvent.value=true;party.forEach(h=>{const hu=hunters.find(x=>x.id===h.id);if(hu)hu.status={text:'탐색중',color:'text-attr-대지'}});return}
+resolveDungeon(party,target,1,1)};
+const resolveDungeon=(party,target,rewardMul,expMul)=>{const pp=party.reduce((t,h)=>t+calculateHunterPower(h),0);const syn=calculateSynergyBonus(party,target);const ep=pp*(1+syn/100);const sr=Math.min(100,(ep/target.power)*50);const ok=Math.random()*100<sr;
+party.forEach(h=>{const hu=hunters.find(x=>x.id===h.id);if(hu)hu.status={text:'공략중',color:'text-attr-대지'}});
+setTimeout(()=>{if(ok){let rg=Math.floor(getDungeonReward(target)*rewardMul*(1+(prestige.bonuses.goldPct||0)/100));const re=Math.floor(target.power/8*expMul*(1+(prestige.bonuses.expPct||0)/100));resources.gold+=rg;guild.exp+=Math.floor(re/2);const d=dungeons.find(x=>x.id===target.id);if(d)d.cleared=true;showNoti(`성공! +${rg.toLocaleString()}G`);updateMissionProgress('clearDungeon');if(Math.random()<.2){const eq=generateEquipment(target.rank,target.attribute,{'일반':70,'희귀':25,'영웅':5});addItemToInventory(eq);showNoti(`[${eq.rarity}] ${eq.name}!`)}party.forEach(h=>{const hu=hunters.find(x=>x.id===h.id);if(hu){hu.exp+=re;processLevelUp(hu)}})}else showNoti('실패...','error');party.forEach(h=>{const hu=hunters.find(x=>x.id===h.id);if(hu)hu.status={text:'대기중',color:'text-attr-빛'}})},2000)};
+const chooseDungeonEvent=(choiceIdx)=>{const choice=dungeonEventData.event.choices[choiceIdx];const party=dungeonEventData.party;const target=dungeonEventData.dungeon;showDungeonEvent.value=false;
+if(choice.cost){if(resources.gold<choice.cost){showNoti('골드 부족!','error');party.forEach(h=>{const hu=hunters.find(x=>x.id===h.id);if(hu)hu.status={text:'대기중',color:'text-attr-빛'}});return}resources.gold-=choice.cost}
+if(choice.trapChance&&Math.random()<choice.trapChance){showNoti('함정에 걸렸다! 보상 감소...','error');resolveDungeon(party,target,0.3,0.5);return}
+if(choice.equipChance&&Math.random()<choice.equipChance){const eq=generateEquipment(target.rank,target.attribute,{'일반':40,'희귀':35,'영웅':20,'전설':5});addItemToInventory(eq);showNoti(`[${eq.rarity}] ${eq.name} 발견!`)}
+if(choice.curseChance&&Math.random()<choice.curseChance){showNoti('저주를 받았다! 경험치 감소...','error');resolveDungeon(party,target,choice.rewardMul||1,0.5);return}
+resolveDungeon(party,target,choice.rewardMul||1,choice.expMul||1)};
+const doPrestige=()=>{if(guild.level<20)return showNoti('길드 Lv.20 이상 필요','error');prestige.level++;prestige.totalResets++;prestige.bonuses.atkPct+=3;prestige.bonuses.hpPct+=3;prestige.bonuses.goldPct+=5;prestige.bonuses.expPct+=5;
+localStorage.removeItem('hgm_v5');Object.assign(guild,{...initialGuild,statPoints:prestige.level*2});Object.assign(resources,{...initialResources,gold:initialResources.gold+prestige.level*5000,crystals:initialResources.crystals+prestige.level*50});
+hunters.splice(0);inventory.splice(0);dungeons.splice(0);Object.keys(raidBosses).forEach(k=>delete raidBosses[k]);quests.splice(0);activeQuests.splice(0);dailyMissions.splice(0);weeklyMissions.splice(0);expeditions.splice(0);activeExpeditions.splice(0);trainingSlots.forEach(s=>{s.hunterId=null;s.accumulatedExp=0});Object.assign(guildUpgrades,{maxHunters:{level:0,cost:1},trainingSlots:{level:0,cost:2},불:{level:0,cost:1,boost:.01},물:{level:0,cost:1,boost:.01},대지:{level:0,cost:1,boost:.01},빛:{level:0,cost:1,boost:.01},어둠:{level:0,cost:1,boost:.01}});
+createInitialHunters();generateDungeons();generateRaidBosses();generateExpeditions();const gs={};checkAndResetMissions(gs);showNoti(`환생 ${prestige.level}회차! 영구 버프 획득!`)};
+const startRaidBattle=(party,bd,usePot)=>{party.forEach(h=>{const hu=hunters.find(x=>x.id===h.id);if(hu)hu.status={text:'전투중',color:'text-attr-불'}});const ph=party.map(h=>({...h,battleStats:getHunterTotalStats(h),currentHp:getHunterTotalStats(h).hp,buffs:[],debuffs:[],skillCooldowns:{}}));ph.forEach(h=>{if(h.skills)h.skills.forEach(s=>{h.skillCooldowns[s.name]=0})});const mhp=ph.reduce((s,h)=>s+h.battleStats.hp,0);Object.assign(raidBattle,{status:'ongoing',log:[],turn:0,autoUsePotions:usePot,boss:{...bd,maxHp:bd.power*8,currentHp:bd.power*8,atk:bd.power/25,buffs:[],debuffs:[]},party:{hunters:ph,maxHp:mhp,currentHp:mhp}});raidBattle.party.hpPercentage=100;raidBattle.boss.hpPercentage=100;showRaidBattleModal.value=true;raidBattleInterval=setInterval(runRaidTurn,1500)};
+const runRaidTurn=()=>{if(raidBattle.status!=='ongoing')return;raidBattle.turn++;raidBattle.log.push({message:`── 턴 ${raidBattle.turn} ──`,color:'color:var(--text-muted)'});raidBattle.party.hunters.forEach(h=>{if(h.currentHp<=0||raidBattle.status!=='ongoing')return;let used=false;const sc=SKILL_CHANCE[h.job]||.3;if(h.skills)h.skills.forEach(sk=>{if(!used&&h.skillCooldowns[sk.name]<=0&&Math.random()<sc){used=true;h.skillCooldowns[sk.name]=sk.cooldown;raidBattle.log.push({message:`${h.name} → [${sk.name}]`,color:'color:#fbbf24'});if(sk.target==='enemy'&&sk.type==='damage'){const d=Math.floor(h.battleStats.atk*sk.value);raidBattle.boss.currentHp-=d;raidBattle.log.push({message:`  ▸ ${d.toLocaleString()} 피해`,color:'color:#f87171'})}else if(sk.target==='party'&&sk.type==='heal'){raidBattle.party.hunters.forEach(x=>{if(x.currentHp>0)x.currentHp=Math.min(x.battleStats.hp,x.currentHp+Math.floor(x.battleStats.hp*sk.value))});raidBattle.log.push({message:`  ▸ 파티 회복`,color:'color:#4ade80'})}else if(sk.target==='ally'){let tgt=null;if(sk.type==='revive')tgt=raidBattle.party.hunters.find(x=>x.currentHp<=0);else tgt=raidBattle.party.hunters.filter(x=>x.currentHp>0).sort((a,b)=>(a.currentHp/a.battleStats.hp)-(b.currentHp/b.battleStats.hp))[0];if(tgt){if(sk.type==='revive'){tgt.currentHp=Math.floor(tgt.battleStats.hp*sk.value);raidBattle.log.push({message:`  ▸ ${tgt.name} 부활!`,color:'color:#fde047'})}else{const hl=Math.floor(tgt.battleStats.hp*sk.value);tgt.currentHp=Math.min(tgt.battleStats.hp,tgt.currentHp+hl);raidBattle.log.push({message:`  ▸ ${tgt.name} +${hl}`,color:'color:#4ade80'})}}}}else if(h.skillCooldowns[sk.name]>0)h.skillCooldowns[sk.name]--});if(!used){const d=Math.floor(h.battleStats.atk*(1+Math.random()*.2));raidBattle.boss.currentHp-=d;raidBattle.log.push({message:`${h.name} → ${d.toLocaleString()}`,color:'color:var(--text)'})}if(raidBattle.boss.currentHp<=0)raidBattle.status='victory'});if(raidBattle.status==='ongoing'){const lv=raidBattle.party.hunters.filter(h=>h.currentHp>0);if(lv.length>0){const tgt=lv[Math.floor(Math.random()*lv.length)];const d=Math.floor(raidBattle.boss.atk*(1+Math.random()*.2));tgt.currentHp-=d;raidBattle.log.push({message:`보스 → ${tgt.name} ${d.toLocaleString()}`,color:'color:#fb923c'});if(tgt.currentHp<=0){tgt.currentHp=0;raidBattle.log.push({message:`${tgt.name} 쓰러짐!`,color:'color:#6b7280'})}}if(raidBattle.party.hunters.every(h=>h.currentHp<=0))raidBattle.status='defeat'}if(raidBattle.autoUsePotions){raidBattle.party.hunters.forEach(h=>{if(h.currentHp>0&&h.currentHp/h.battleStats.hp<.5){const ps=inventory.filter(i=>i.itemType==='health'&&i.quantity>0).sort((a,b)=>a.healPercent-b.healPercent);if(ps.length>0){const p=ps[0];const hl=h.battleStats.hp*p.healPercent;h.currentHp=Math.min(h.battleStats.hp,h.currentHp+hl);raidBattle.log.push({message:`[${p.name}] ${h.name} +${Math.floor(hl)}`,color:'color:#22d3ee'});useItem(p,false)}}});const dead=raidBattle.party.hunters.find(h=>h.currentHp<=0);if(dead){const rp=inventory.find(i=>i.itemType==='revival'&&i.quantity>0);if(rp){dead.currentHp=dead.battleStats.hp*rp.healPercent;raidBattle.log.push({message:`[소생] ${dead.name} 부활!`,color:'color:#fde047'});useItem(rp,false)}}}raidBattle.party.hunters.forEach(h=>{if(isNaN(h.currentHp))h.currentHp=h.battleStats.hp});raidBattle.party.currentHp=raidBattle.party.hunters.reduce((s,h)=>s+h.currentHp,0);raidBattle.party.hpPercentage=Math.max(0,(raidBattle.party.currentHp/raidBattle.party.maxHp)*100);raidBattle.boss.hpPercentage=Math.max(0,(raidBattle.boss.currentHp/raidBattle.boss.maxHp)*100);if(raidBattle.status!=='ongoing'){clearInterval(raidBattleInterval);if(raidBattle.status==='victory'){raidBattle.log.push({message:'승리!',color:'color:#4ade80;font-weight:800'});const b=raidBattle.boss;resources.gold+=Math.floor(b.reward.gold);resources.crystals+=Math.floor(b.reward.crystals);resources.fame+=Math.floor(b.reward.fame);const re=Math.floor(b.power/5);guild.exp+=Math.floor(re/3);raidBattle.party.hunters.forEach(h=>{const hu=hunters.find(x=>x.id===h.id);if(hu){hu.exp+=re;processLevelUp(hu)}});showNoti(`${b.name} 승리!`);updateMissionProgress('clearRaid');if(raidBosses[b.rank])raidBosses[b.rank].defeated=true;if(Math.random()<.35){const eq=generateEquipment(b.rank,b.attribute,{'일반':40,'희귀':35,'영웅':18,'전설':7});addItemToInventory(eq);showNoti(`[${eq.rarity}] ${eq.name}!`)}}else{raidBattle.log.push({message:'패배...',color:'color:#f87171;font-weight:800'});showNoti('실패','error')}}nextTick(()=>{if(battleLogContainer.value)battleLogContainer.value.scrollTop=battleLogContainer.value.scrollHeight})};
+const closeRaidBattleModal=()=>{showRaidBattleModal.value=false;if(raidBattle.party&&raidBattle.party.hunters)raidBattle.party.hunters.forEach(bh=>{const h=hunters.find(x=>x.id===bh.id);if(h){if(bh.currentHp<=0){h.injuredUntil=Date.now()+180000+Math.floor(Math.random()*120000);h.status={text:'부상중',color:'color:#ef4444'};showNoti(`${h.name} 부상!`,'error')}else{h.status={text:'대기중',color:'text-attr-빛'}}}})};
+const healInjury=(hunterId)=>{const h=hunters.find(x=>x.id===hunterId);if(!h)return;if(resources.gold<2000)return showNoti('골드 부족','error');resources.gold-=2000;h.injuredUntil=0;h.status={text:'대기중',color:'text-attr-빛'};showNoti(`${h.name} 치료 완료!`)};;
+const exchangeGoldForCrystals=()=>{if(resources.gold>=30000){resources.gold-=30000;resources.crystals+=10;showNoti('10💎!');updateMissionProgress('exchange')}else showNoti('부족','error')};
+const exchangeGoldForCrystals2=()=>{if(resources.gold>=300000){resources.gold-=300000;resources.crystals+=100;showNoti('100💎!');updateMissionProgress('exchange')}else showNoti('부족','error')};
+const addItemToInventory=d=>{const e=inventory.find(i=>i.name===d.name);if(e)e.quantity=(e.quantity||1)+1;else inventory.push({id:Date.now()+Math.random(),...d,quantity:1})};
+const exchangeForDungeonTicket=()=>{if(resources.gold>=10000){resources.gold-=10000;addItemToInventory({name:'던전 갱신권',type:'consumable',description:'던전 갱신'});showNoti('구매!');updateMissionProgress('exchange')}else showNoti('부족','error')};
+const exchangeForPotion=(t,v,c)=>{if(resources.gold<c)return showNoti('부족','error');resources.gold-=c;const n=t==='health'?`체력 포션(${v*100}%)`:'소생 포션';addItemToInventory({name:n,type:'consumable',description:t==='health'?`HP ${v*100}%`:'부활',healPercent:v,itemType:t});showNoti(`${n}!`);updateMissionProgress('exchange')};
+const exchangeForEquipment=o=>{const{cost,amount,rarity,rankRange}=o;if((cost.gold&&resources.gold<cost.gold)||(cost.crystals&&resources.crystals<cost.crystals))return showNoti('부족','error');if(cost.gold)resources.gold-=cost.gold;if(cost.crystals)resources.crystals-=cost.crystals;for(let i=0;i<amount;i++)addItemToInventory(generateEquipment(rankRange[Math.floor(Math.random()*rankRange.length)],ATTRIBUTES[Math.floor(Math.random()*ATTRIBUTES.length)],{[rarity]:100}));showNoti(`${rarity} ${amount}개!`);updateMissionProgress('exchange')};
+const useItem=(item,fp=true)=>{if(item.name==='던전 갱신권'&&fp){generateDungeons();dungeonTimer.value=600;showNoti('갱신!')}const inv=inventory.find(i=>i.id===item.id);if(inv){inv.quantity--;if(inv.quantity<=0){const idx=inventory.findIndex(i=>i.id===item.id);if(idx>-1)inventory.splice(idx,1)}}};
+const openEquipModal=i=>{itemToEquip.value=i;showEquipModal.value=true};
+const equipItem=(item,h)=>{if(h.equipment[item.slot])addItemToInventory(h.equipment[item.slot]);h.equipment[item.slot]=item;const idx=inventory.findIndex(i=>i.id===item.id);if(idx>-1)inventory.splice(idx,1);showNoti(`장착!`);showEquipModal.value=false};
+const generateEquipment=(rank,attr,rp)=>{const sn=Object.keys(EQUIPMENT_SLOTS)[Math.floor(Math.random()*Object.keys(EQUIPMENT_SLOTS).length)];const slot=EQUIPMENT_SLOTS[sn];const pfx=EQUIPMENT_PREFIXES[Math.floor(Math.random()*EQUIPMENT_PREFIXES.length)];const rar=getWeightedRank(rp);const rm=RARITY_DATA[rar].multiplier;const rkm=RANKS[rank];const stats={};if(['necklace','cape'].includes(slot))stats.hp=Math.floor(100*rkm*rm*(1+Math.random()*.2));else stats.atk=Math.floor(10*rkm*rm*(1+Math.random()*.2));return{id:Date.now()+Math.random(),name:`${pfx} ${sn}`,rank,attribute:attr,rarity:rar,slot,stats,type:'equipment'}};
+const dismantleItem=id=>{const idx=inventory.findIndex(i=>i.id===id);if(idx>-1){const it=inventory[idx];const rm=RARITY_DATA[it.rarity].multiplier;let g=Math.floor(RANKS[it.rank]*rm*10),c=0;if(['A','S'].includes(it.rank)&&['영웅','전설'].includes(it.rarity))c=Math.floor(RANK_NAMES_ORDERED.indexOf(it.rank)*rm);resources.gold+=g;resources.crystals+=c;inventory.splice(idx,1);showNoti(`분해! ${g.toLocaleString()}G`)}};
+const generateQuest=()=>{const rw={'F':35,'E':30,'D':18,'C':10,'B':5,'A':2};const rank=getWeightedRank(rw);const tw={'공용':60,'탱커':13,'딜러':14,'힐러':13};const type=getWeightedRank(tw);const names=QUEST_NAMES[type];const name=names[Math.floor(Math.random()*names.length)];const ri=RANK_NAMES_ORDERED.indexOf(rank);const dur=(ri+1)*60*(ri<2?1:ri<4?2:5);quests.push({id:Date.now()+Math.random(),name,rank,type,duration:dur,reward:{gold:Math.floor((ri+1)*400*(1+Math.random()*.5)),exp:Math.floor((ri+1)*200*(1+Math.random()*.5))},timer:300})};
+const dispatchHunterToQuest=()=>{if(!pickerSelectedId.value||!currentQuest.value)return;const h=hunters.find(x=>x.id===pickerSelectedId.value);if(!h)return;h.status={text:'의뢰중',color:'text-attr-물'};const q=currentQuest.value;q.assignedHunterId=h.id;q.completionTime=Date.now()+q.duration*1000;activeQuests.push(q);const qi=quests.findIndex(x=>x.id===q.id);if(qi>-1)quests.splice(qi,1);currentQuest.value=null;pickerSelectedId.value=null};
+const completeQuest=(id,instant=false)=>{const qi=activeQuests.findIndex(q=>q.id===id);if(qi<0)return;const q=activeQuests[qi];if(instant){if(resources.crystals<10)return showNoti('💎 부족','error');resources.crystals-=10}const h=hunters.find(x=>x.id===q.assignedHunterId);const g=Math.floor(q.reward.gold),e=Math.floor(q.reward.exp);resources.gold+=g;guild.exp+=Math.floor(e/3);if(h){h.exp+=e;processLevelUp(h);h.status={text:'대기중',color:'text-attr-빛'}}showNoti(`+${g.toLocaleString()}G`);activeQuests.splice(qi,1);updateMissionProgress('completeQuest')};
+const generateDailyMissions=()=>{dailyMissions.splice(0);const s=[...MISSIONS_DB.daily].sort(()=>.5-Math.random());for(let i=0;i<3&&s[i];i++)dailyMissions.push({...s[i],progress:0,claimed:false})};
+const generateWeeklyMissions=()=>{weeklyMissions.splice(0);const s=[...MISSIONS_DB.weekly].sort(()=>.5-Math.random());for(let i=0;i<3&&s[i];i++)weeklyMissions.push({...s[i],progress:0,claimed:false})};
+const checkAndResetMissions=gs=>{const now=new Date();if(new Date(gs.lastDailyReset||0).toDateString()!==now.toDateString()){generateDailyMissions();gs.lastDailyReset=now.getTime()}const sw=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));sw.setHours(0,0,0,0);if(new Date(gs.lastWeeklyReset||0)<sw){generateWeeklyMissions();gs.lastWeeklyReset=now.getTime()}};
+const claimMissionReward=m=>{if(m.progress>=m.targetValue&&!m.claimed){if(m.reward.gold)resources.gold+=m.reward.gold;if(m.reward.crystals)resources.crystals+=m.reward.crystals;m.claimed=true;showNoti('수령!')}};
+const openHunterDetailModal=h=>{hunterForDetail.value=h;showHunterDetailModal.value=true};
+const dismissHunter=id=>{const i=hunters.findIndex(h=>h.id===id);if(i>-1){if(hunters[i].status.text!=='대기중')return showNoti('참여중','error');showNoti(`${hunters[i].name} 추방`);hunters.splice(i,1);showHunterDetailModal.value=false}};
+const generateNpcGuilds=lg=>{const li=LEAGUES.indexOf(lg);const b=Math.pow(10,li+2)*5;return Array.from({length:19},()=>({name:`${NPC_ADJ[Math.floor(Math.random()*NPC_ADJ.length)]} ${NPC_NOUN[Math.floor(Math.random()*NPC_NOUN.length)]}`,score:b*(.5+Math.random()),isPlayer:false}))};
+const initializeRanking=()=>{rankingData.league='브론즈';rankingData.guilds=generateNpcGuilds('브론즈');rankingData.guilds.push({name:guild.name,score:resources.fame,isPlayer:true});updateLeagueColor()};
+const updateLeagueColor=()=>{rankingData.leagueColor={'브론즈':'대지','실버':'물','골드':'빛','플래티넘':'어둠'}[rankingData.league]||'대지'};
+const processRankingReset=()=>{const sorted=sortedLeagueGuilds.value;const rank=sorted.findIndex(g=>g.isPlayer)+1;const rewards=LEAGUE_REWARDS[rankingData.league];const reward=rank<=3?rewards[0]:rank<=10?rewards[1]:rewards[2];if(reward){if(reward.gold)resources.gold+=reward.gold;if(reward.crystals)resources.crystals+=reward.crystals;showNoti('랭킹 보상!')}const ci=LEAGUES.indexOf(rankingData.league);if(rank<=3&&ci<LEAGUES.length-1){rankingData.league=LEAGUES[ci+1];showNoti(`${rankingData.league} 승급!`)}else if(rank>=18&&ci>0){rankingData.league=LEAGUES[ci-1];showNoti(`강등`,'error')}rankingData.guilds=generateNpcGuilds(rankingData.league);rankingData.guilds.push({name:guild.name,score:resources.fame,isPlayer:true});updateLeagueColor();resources.fame=0};
+const setGuildName=()=>{if(!guildNameInput.value.trim())return;guild.name=guildNameInput.value.trim();showGuildNameModal.value=false;createInitialHunters();generateDungeons();generateRaidBosses();generateExpeditions();const gs={};checkAndResetMissions(gs);initializeRanking()};
+const resetGame=(c=true)=>{if(c){localStorage.removeItem('hgm_v5');Object.assign(guild,initialGuild);Object.assign(resources,initialResources);Object.assign(guildUpgrades,{maxHunters:{level:0,cost:1},trainingSlots:{level:0,cost:2},불:{level:0,cost:1,boost:.01},물:{level:0,cost:1,boost:.01},대지:{level:0,cost:1,boost:.01},빛:{level:0,cost:1,boost:.01},어둠:{level:0,cost:1,boost:.01}});hunters.splice(0);inventory.splice(0);dungeons.splice(0);Object.keys(raidBosses).forEach(k=>delete raidBosses[k]);quests.splice(0);activeQuests.splice(0);dailyMissions.splice(0);weeklyMissions.splice(0);expeditions.splice(0);activeExpeditions.splice(0);trainingSlots.forEach(s=>{s.hunterId=null;s.accumulatedExp=0});Object.keys(collection).forEach(k=>delete collection[k]);achievements.forEach(a=>{a.progress=0;a.completed=false;a.claimed=false});Object.assign(prestige,{level:0,totalResets:0,bonuses:{atkPct:0,hpPct:0,goldPct:0,expPct:0}});rankingData.lastRankingReset=null;rankingData.guilds=[];showGuildNameModal.value=true;showNoti('초기화!')}};
+const saveGame=()=>{try{const gs={guild:JSON.parse(JSON.stringify(guild)),guildUpgrades:JSON.parse(JSON.stringify(guildUpgrades)),rankingData:JSON.parse(JSON.stringify(rankingData)),resources:JSON.parse(JSON.stringify(resources)),hunters:JSON.parse(JSON.stringify(hunters)),inventory:JSON.parse(JSON.stringify(inventory)),dungeons:JSON.parse(JSON.stringify(dungeons)),raidBosses:JSON.parse(JSON.stringify(raidBosses)),quests:JSON.parse(JSON.stringify(quests)),activeQuests:JSON.parse(JSON.stringify(activeQuests)),dailyMissions:JSON.parse(JSON.stringify(dailyMissions)),weeklyMissions:JSON.parse(JSON.stringify(weeklyMissions)),expeditions:JSON.parse(JSON.stringify(expeditions)),activeExpeditions:JSON.parse(JSON.stringify(activeExpeditions)),trainingSlots:JSON.parse(JSON.stringify(trainingSlots)),collection:JSON.parse(JSON.stringify(collection)),achievements:JSON.parse(JSON.stringify(achievements)),dungeonEndTime:Date.now()+dungeonTimer.value*1000,raidEndTime:Date.now()+raidTimer.value*1000,expeditionEndTime:Date.now()+expeditionTimer.value*1000,bonusAttrChangeTime:Date.now()+bonusAttrTimer*1000,dailyBonusAttribute:dailyBonusAttribute.value,lastRankingReset:rankingData.lastRankingReset,prestige:JSON.parse(JSON.stringify(prestige))};localStorage.setItem('hgm_v5',JSON.stringify(gs))}catch(e){console.error(e)}};
+const loadGame=()=>{const saved=localStorage.getItem('hgm_v5');if(saved){try{const gs=JSON.parse(saved);if(!gs.guild||!gs.guild.name){showGuildNameModal.value=true;return}Object.assign(guild,gs.guild);if(gs.guildUpgrades)Object.assign(guildUpgrades,gs.guildUpgrades);if(gs.rankingData)Object.assign(rankingData,gs.rankingData);else initializeRanking();Object.assign(resources,gs.resources);if(gs.hunters){gs.hunters.forEach(h=>{if(!h.baseStats&&h.stats){h.baseStats=h.stats;delete h.stats}if(!h.equipment)h.equipment={necklace:null,ring:null,bracelet:null,cape:null}});hunters.splice(0,hunters.length,...gs.hunters)}inventory.splice(0,inventory.length,...gs.inventory);if(gs.dungeons)dungeons.splice(0,dungeons.length,...gs.dungeons);if(gs.raidBosses)Object.assign(raidBosses,gs.raidBosses);if(gs.quests)quests.splice(0,quests.length,...gs.quests);if(gs.activeQuests)activeQuests.splice(0,activeQuests.length,...gs.activeQuests);if(gs.expeditions)expeditions.splice(0,expeditions.length,...gs.expeditions);if(gs.activeExpeditions)activeExpeditions.splice(0,activeExpeditions.length,...gs.activeExpeditions);if(gs.trainingSlots)gs.trainingSlots.forEach((s,i)=>{if(trainingSlots[i])Object.assign(trainingSlots[i],s)});if(gs.collection)Object.assign(collection,gs.collection);if(gs.achievements)gs.achievements.forEach((a,i)=>{if(achievements[i])Object.assign(achievements[i],a)});if(gs.prestige)Object.assign(prestige,gs.prestige);const now=Date.now();dungeonTimer.value=Math.max(0,Math.floor((gs.dungeonEndTime-now)/1000));raidTimer.value=Math.max(0,Math.floor((gs.raidEndTime-now)/1000));expeditionTimer.value=Math.max(0,Math.floor(((gs.expeditionEndTime||now)-now)/1000));bonusAttrTimer=Math.max(0,Math.floor((gs.bonusAttrChangeTime-now)/1000));dailyBonusAttribute.value=gs.dailyBonusAttribute;rankingData.lastRankingReset=gs.lastRankingReset||null;checkAndResetMissions(gs);if(gs.dailyMissions)dailyMissions.splice(0,dailyMissions.length,...gs.dailyMissions);if(gs.weeklyMissions)weeklyMissions.splice(0,weeklyMissions.length,...gs.weeklyMissions);if(dungeons.length===0)generateDungeons();if(Object.keys(raidBosses).length===0)generateRaidBosses();if(expeditions.length===0&&activeExpeditions.length===0)generateExpeditions();showNoti('불러옴!')}catch(e){console.error(e);resetGame(false)}}else showGuildNameModal.value=true};
+const gameTick=()=>{dungeonTimer.value--;if(dungeonTimer.value<=0){dungeonTimer.value=600;generateDungeons();showNoti('새 던전!')}raidTimer.value--;if(raidTimer.value<=0){raidTimer.value=1800;generateRaidBosses();showNoti('보스 출현!','error')}expeditionTimer.value--;if(expeditionTimer.value<=0){expeditionTimer.value=7200;generateExpeditions();showNoti('새 원정!')}bonusAttrTimer--;if(bonusAttrTimer<=0){bonusAttrTimer=86400;const ci=ATTRIBUTES.indexOf(dailyBonusAttribute.value);dailyBonusAttribute.value=ATTRIBUTES[(ci+1)%ATTRIBUTES.length]}questGenTimer--;if(questGenTimer<=0){questGenTimer=30;if(quests.length<6&&Math.random()<.5)generateQuest()}for(let i=quests.length-1;i>=0;i--){quests[i].timer--;if(quests[i].timer<=0)quests.splice(i,1)}for(let i=activeQuests.length-1;i>=0;i--){activeQuests[i].timeLeft=Math.max(0,Math.floor((activeQuests[i].completionTime-Date.now())/1000));if(activeQuests[i].timeLeft<=0)completeQuest(activeQuests[i].id,false)}for(let i=activeExpeditions.length-1;i>=0;i--)activeExpeditions[i].timeLeft=Math.max(0,Math.floor((activeExpeditions[i].completionTime-Date.now())/1000));trainingSlots.forEach((s,idx)=>{if(idx<maxTrainingSlots.value&&s.hunterId){s.accumulatedExp=(s.accumulatedExp||0)+getTrainingExpRate(s.hunterId)/60}});hunters.forEach(h=>{if(h.injuredUntil&&h.injuredUntil>0&&h.injuredUntil<=Date.now()&&h.status.text==='부상중'){h.injuredUntil=0;h.status={text:'대기중',color:'text-attr-빛'};showNoti(`${h.name} 부상 회복!`)}});updateAchievementProgress('goldHeld',resources.gold);updateAchievementProgress('guildLevel',guild.level);const now=new Date();const tm=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);tm.setHours(0,0,0,0);rankingData.resetTimer=Math.floor((tm.getTime()-now.getTime())/1000);const lr=new Date(rankingData.lastRankingReset||0);if(now.toDateString()!==lr.toDateString()){if(rankingData.lastRankingReset!==null)processRankingReset();rankingData.lastRankingReset=now.getTime()}};
+watch(()=>resources.fame,v=>{const pg=rankingData.guilds.find(g=>g.isPlayer);if(pg)pg.score=v});
+watch([guild,resources,hunters,dungeons,raidBosses,inventory,quests,activeQuests,dailyMissions,weeklyMissions,guildUpgrades,rankingData,expeditions,activeExpeditions,trainingSlots,achievements,prestige],saveGame,{deep:true});
+onMounted(()=>{loadGame();setInterval(gameTick,1000)});
+return{activeTab,tabs,tabsManage,tabsCombat,tabsEconomy,tabsRecord,guild,resources,hunters,inventory,selectedHunter,dungeons,raidBosses,dailyBonusAttribute,dungeonTimer,raidTimer,notification,showMissionModal,currentMission,selectedParty,availableHunters,currentPartyPower,missionButtonStatus,scoutHunter,openMissionModal,toggleHunterSelection,isSelected,startMission,calculateHunterPower,formatTime,getHunterTotalStats,showRaidBattleModal,raidBattle,battleLogContainer,closeRaidBattleModal,resetGame,showGuildNameModal,guildNameInput,setGuildName,sortedHunters,exchangeGoldForCrystals,exchangeGoldForCrystals2,inventoryTab,consumableItems,equipmentItems,exchangeForDungeonTicket,useItem,quests,activeQuests,showQuestModal,currentQuest,selectedQuestHunter,getHunterName,getQuestTypeColor,openQuestModal,completeQuest,raidRankTab,ATTRIBUTES,JOBS_LIST,RANK_NAMES_ORDERED,EQUIPMENT_SLOTS,hunterListFilter,hunterListSort,dispatchFilter,dispatchSort,filteredAndSortedDispatchHunters,closeMissionModal,dailyMissions,weeklyMissions,claimMissionReward,showHunterDetailModal,hunterForDetail,openHunterDetailModal,showConfirmModal,confirmText,executeConfirm,dismissHunter,openConfirmModal,exchangeForPotion,autoUsePotions,missionTab,showEquipModal,itemToEquip,openEquipModal,equipItem,exchangeForEquipment,dismantleItem,guildUpgrades,upgradeGuildStat,rankingData,sortedLeagueGuilds,getDungeonReward,scoutOptions,potionOptions,equipBoxOptions,SKILL_CHANCE,trainingSlots,maxTrainingSlots,openTrainingModal,removeFromTraining,getTrainingExpRate,expeditions,activeExpeditions,expeditionTimer,showExpeditionModal,currentExpedition,expeditionParty,openExpeditionModal,toggleExpeditionHunter,startExpedition,completeExpedition,formatExpeditionTime,collection,collectionCount,collectionBonus,TOTAL_COLLECTION,collectionTab,achievements,completedAchievementCount,claimAchievement,partySynergies,calculateSynergyBonus,pickerTitle,pickerSubtitle,pickerMode,pickerSelectedId,pickerHunters,selectPickerHunter,confirmPicker,guildUpgradeList,showDungeonEvent,dungeonEventData,chooseDungeonEvent,prestige,doPrestige,healInjury,TRAITS}}}).mount('#app');
+</script>
+</body>
+</html>
